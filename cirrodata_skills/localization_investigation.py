@@ -13,7 +13,7 @@ from .repair_cycle_bootstrap import verify_contract, sha256_file
 from .replay_workflow import run_directory
 from .source_clues import source_clues, clue_strength, operation_symbols
 from .sql_problem_features import project_problem
-from .semantic_retrieval import operation_candidates
+from .semantic_retrieval import operation_candidates, session_switch_focus
 from .scope_test_assessment import assess_scope_and_tests
 from .implementation_evidence import implementation_evidence
 from .sql_assertion_evidence import literal_queries, relevant_query, golden_path, bind_golden
@@ -233,6 +233,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     business_candidates = {}
     named_tests, test_metadata = [], None
     companion_records = []
+    conversion_candidates, conversion_navigation = {}, None
     entry_records = []
     entry_type_mismatches = []
     if relation_index is not None:
@@ -249,9 +250,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 operation['retrieval_priority'] = 1
                 operation['statement_role_hint'] = 'possible_setup_behind_description_declarations'
         from .relation_index import query_relations, navigation_keys, discovery_anchor
+        from .conversion_entry_navigation import primary_calls, candidates as conversion_entries
+        literal_includes = {}
         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
-                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys)
+                                                         features['function_calls'] + primary_calls(features) + terms + navigation_keys(problem) + business.type_keys,
+                                                         qualified_type_paths=business.qualified_type_paths,
+                                                         literal_includes=literal_includes)
         business_candidates.update(business.inheritance_candidates(relation_hits))
+        conversion_candidates, conversion_navigation = conversion_entries(features, relation_hits,
+            business.declarations_by_path, native.indexed_files, literal_includes)
         for anchor in relation_hits:
             if not discovery_anchor(anchor):
                 continue
@@ -261,11 +268,37 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     direct_matches = {path: set(matched) for path, matched in candidates.items()}
     proposals, semantic_probes = operation_candidates(features, semantic_lookup,
         budget=max_terms - len(terms) - len(callable_probes))
+    switch_paths = []
+    if (relation_index is not None and sql and not callable_candidates and not features['observed_route']
+            and not any(op['description_focus_match'] for op in features['operations'])
+            and len(terms) + len(callable_probes) + len(semantic_probes) < max_terms):
+        focus = session_switch_focus(sql, contract['query'])
+        if focus:
+            switch, phrase = focus
+            hits = semantic_lookup(switch)
+            semantic_probes.append(switch)
+            # The probe can find longer related names. Require the description
+            # phrase in the basename before promoting an unverified reference.
+            switch_paths = sorted(path for path in hits if not is_test(path)
+                                  and set(phrase) <= identifier_parts(PurePosixPath(path).stem))[:2]
+            for path in switch_paths:
+                candidates.setdefault(path, set()).add(switch)
+                proposals[path] = {'operation_id': 'observed_session_switch',
+                    'operation_tokens': sorted(identifier_parts(switch)),
+                    'retrieval_priority': 0, 'score': 0,
+                    'confidence': 'related_switch_spelling_and_description_filename',
+                    'switch_name': switch, 'description_terms': list(phrase),
+                    'auxiliary_operation_evidence': proposals.get(path, {})}
     for path, evidence in business_candidates.items():
         previous = proposals.get(path)
         if previous is None or (evidence.get('retrieval_priority', 0), -evidence['score']) <= (
                 previous.get('retrieval_priority', 0), -previous['score']):
             proposals[path] = evidence
+    for path, evidence in conversion_candidates.items():
+        # Preserve independent literal entry / definition-index provenance even
+        # when a broader operation co-occurrence already proposed this file.
+        proposals[path] = {**proposals.get(path, {}), **evidence,
+            'auxiliary_operation_evidence': proposals.get(path, {})}
     for path in callable_candidates:
         # Independent named-call evidence must not inherit an argument CAST's
         # demotion merely because both names occur in the same source file.
@@ -298,6 +331,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                     'confidence': 'indexed_test_name_not_assertion_proof',
                     'auxiliary_operation_evidence': previous}
     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
+                                                proposals.get(path, {}).get('conversion_navigation_rank', 2),
                                                 path not in callable_candidates,
                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
                                                 -len(candidates[path]), path))
@@ -318,6 +352,12 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         while split < len(remaining) and remaining[split] in callable_candidates:
             split += 1
         inspection_order = remaining[:split] + promoted + remaining[split:]
+    if conversion_candidates:
+        conversion_first = sorted(conversion_candidates,
+            key=lambda path: (conversion_candidates[path]['conversion_navigation_rank'], path))
+        inspection_order = conversion_first + [p for p in inspection_order if p not in conversion_candidates]
+    if switch_paths:
+        inspection_order = switch_paths + [p for p in inspection_order if p not in switch_paths]
     files = []
     inspected_bytes = 0
     inspected_files = 0
@@ -409,6 +449,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     # Git objects, not working-tree bytes or historical patches, bind each clue.
     inspected_paths = set()
     physically_read_paths = set()
+    source_read_bytes = {}
     companion_paths = set()
     companion_depth = {}
     business_priority_paths = set()
@@ -418,10 +459,20 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
 
     def enqueue_related(source, position, depth, related):
         companion_records.extend({'source_path': source, 'depth': depth + 1, **record} for record in related)
-        for record in reversed(related):
+        next_written = position + 1
+        for record in related:
             target = record['path']
             candidates.setdefault(target, set()).update([record['symbol'], *record.get('referenced_members', [])])
             if target in inspected_paths:
+                continue
+            schedule_priority = record.get('navigation_priority', 0)
+            # Type.method() without a written receiver declaration is an
+            # imported-name hint, not proof of a static callee. A parent with
+            # unresolved ownership adds no explicit call either. Retain
+            # both after written calls; neither may demote a stronger seed.
+            if schedule_priority and (target in business_candidates or target in callable_candidates
+                    or (target in companion_paths and proposals[target].get('companion_schedule_priority', 0)
+                        < schedule_priority)):
                 continue
             companion_paths.add(target)
             companion_depth[target] = min(companion_depth.get(target, 2), depth + 1)
@@ -429,12 +480,23 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 'score': max(proposals.get(target, {}).get('score', 0), proposals[source]['score']),
                 'retrieval_priority': min(proposals.get(target, proposals[source]).get('retrieval_priority', 0),
                                           proposals[source].get('retrieval_priority', 0)),
+                'companion_schedule_priority': schedule_priority,
                 'companion_origin': record, 'confidence': record['confidence'],
                 'indexed_type': record['symbol'] if record['confidence'] in
                     ('written_receiver_type_candidate', 'declared_parent_type_candidate') else None}
             if target in inspection_order:
                 inspection_order.remove(target)
-            inspection_order.insert(position + 1, target)
+            if schedule_priority:
+                priority = proposals[target].get('retrieval_priority', 0)
+                later = [i for i in range(position + 1, len(inspection_order))
+                         if (proposals.get(inspection_order[i], {}).get('retrieval_priority', 0),
+                             proposals.get(inspection_order[i], {}).get('companion_schedule_priority', 0))
+                         <= (priority, schedule_priority)]
+                insertion = later[-1] + 1 if later else next_written
+                inspection_order.insert(insertion, target)
+            else:
+                inspection_order.insert(next_written, target)
+                next_written += 1
 
     for position in range(64):
         if position >= len(inspection_order):
@@ -461,6 +523,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         if size <= 65536 and inspected_bytes + size <= 262144 and inspected_files + golden_files < 64:
             content = git_output(repo, "cat-file", "blob", blob)
             physically_read_paths.add(path)
+            source_read_bytes[path] = len(content)
             inspected_bytes += len(content)
             inspected_files += 1
             text = content.decode("utf-8", errors="replace")
@@ -649,6 +712,9 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       "sql_assertion_scan": sql_scan,
                       "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
+                                item['path'] not in switch_paths or clue_strength(item['symbol_evidence']) < 3,
+                                item['operation_evidence'].get('conversion_navigation_rank', 2),
+                                item['operation_evidence'].get('companion_schedule_priority', 0),
                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,
                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
                                 -(item["direct_evidence_strength"] if item["direct_evidence_strength"] >= 3 else 0),
@@ -658,6 +724,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                       | set(features["conversion_target_types"][:4]))
     from .test_clue_selection import select_clues
     selected, deferred_test_clues = select_clues(files, max_files)
+    from .source_context_selection import select_source_context
+    observed_route_paths = {anchor['path'] for anchor in relation_hits
+                            if features.get('observed_route') and anchor['kind'] == 'http_route'}
+    selected, source_context_selection = select_source_context(selected, callable_paths=callable_candidates,
+        behavior_anchor_paths=observed_route_paths | set(conversion_candidates))
+    for deferred in source_context_selection['deferred']:
+        deferred['already_accounted_read_bytes'] = source_read_bytes.get(deferred['path'], 0)
+    source_context_selection['deferred_already_accounted_bytes'] = sum(
+        row['already_accounted_read_bytes'] for row in source_context_selection['deferred'])
     assessment = assess_scope_and_tests(files, features, incomplete=bool(
         (relation_binding and (relation_binding['inspection_gaps'] or relation_binding.get('navigation_gaps'))) or
         truncated_terms or len(all_terms) > max_terms or len(ranked) > 64 or inspection_deferred
@@ -739,6 +814,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                        "golden_files": golden_files, "golden_bytes": golden_bytes,
                        "golden_deferred": golden_deferred,
                        "deferred_test_review": deferred_test_clues,
+                       "source_context_selection": source_context_selection,
                        "unreviewed_expected_exception_tests": expected_exception_clues,
                        "unreviewed_sql_helper_tests": helper_query_clues,
                        "test_assertion_support_reads": support_reads,
@@ -755,11 +831,16 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     if relation_index is not None:
         from .relation_index import deferred_navigation
         report['budget']['deferred_navigation'] = deferred_navigation(relation_hits, inspection_deferred)
+        report['budget']['conversion_entry_navigation'] = conversion_navigation
         report['budget']['deferred_written_dependencies'] = {'candidates': deferred_types, **deferred_type_stats}
         report['budget']['deferred_indexed_operations'] = {'candidates': deferred_operations, **deferred_operation_stats,
             'shared_metadata_tree_lookup_limit': 8}
         report['budget']['deferred_test_fragments'] = {'candidates': deferred_tests, **deferred_test_stats,
             'shared_metadata_tree_lookup_limit': 8}
+        from .helper_continuations import declaration_catalog
+        report['budget']['helper_declaration_catalog'] = declaration_catalog(
+            business.declared_functions, files + deferred_types + deferred_tests,
+            indexed_files=native.helper_files)
         report['budget']['candidate_sampling'] = {
             'strategy': 'parent_directory_round_robin/v1',
             'group_semantics': 'lexical_path_parent_not_confirmed_module',

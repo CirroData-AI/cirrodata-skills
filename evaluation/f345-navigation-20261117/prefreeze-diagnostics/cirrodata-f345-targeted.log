@@ -1,0 +1,37 @@
+======================================================================
+ERROR: test_conditional_sql_forwarding_reads_callee_and_offers_same_file_continuation (tests.test_declaration_navigation.DeclarationNavigationTest.test_conditional_sql_forwarding_reads_callee_and_offers_same_file_continuation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_declaration_navigation.py", line 153, in test_conditional_sql_forwarding_reads_callee_and_offers_same_file_continuation
+    next_q = next(q for q in feedback['continuation_proposals'] if q['written_dependency']['target_symbol'] == 'executeLocal')
+StopIteration
+
+======================================================================
+ERROR: test_status_consumes_actual_read_cross_file_helper_without_source_writes (tests.test_helper_fragment_review.HelperFragmentReviewTest.test_status_consumes_actual_read_cross_file_helper_without_source_writes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 22, in hypothesis_feedback
+    return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 203, in _feedback
+    delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
+              ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        catalog,binding) if not blocked else []
+        ^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 244, in helper_delegations
+    if target['path'] == review['path'] and target['line'] == review['declaration_line']:
+                                            ~~~~~~^^^^^^^^
+KeyError: 'line'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_helper_fragment_review.py", line 121, in test_status_consumes_actual_read_cross_file_helper_without_source_writes
+    feedback = hypothesis_feedback(workspace, 'business', source, sha256_file(source))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 24, in hypothesis_feedback
+    raise QualificationError('invalid or unavailable hypothesis feedback binding') from exc
+cirrodata_skills.qualification.QualificationError: invalid or unavailable hypothesis feedback binding
+
+----------------------------------------------------------------------
+Ran 29 tests in 32.918s
+
+FAILED (errors=2)

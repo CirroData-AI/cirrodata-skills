@@ -144,7 +144,13 @@ class ShowNebulasCommand {
                             for name in ('NoiseA', 'NoiseB', 'NoiseC', 'NoiseD', 'ResolvedFields')})
             report = business_tests.BusinessNavigationTest().report(directory, 'Nebula visibility is wrong', 'SHOW NEBULAS;', sources)
             questions = report['budget']['hypothesis_schedule']['query_proposals']
-            selected = next(q for q in questions if q['path'] == 'rules/ResolvedFields.java')
+            # The late target may already have been read by bounded span
+            # sampling. Exercise the real deferred queue, not a fixed prefix.
+            selected = next(q for q in questions if q['path'].startswith('rules/')
+                and q.get('written_dependency', {}).get('target_initial_read_status') == 'not_read')
+            target = Path(selected['path']).stem
+            self.assertNotIn(selected['path'], [r['path'] for r in report['files']
+                if r['inspection_status'] == 'inspected_lexically'])
             self.assertEqual(LINE_VERSION, selected['fragment_request']['schema_version'])
             workspace = Path(directory) / 'workspace'
             self.assertTrue((workspace / 'runs/business').is_dir())
@@ -153,7 +159,7 @@ class ShowNebulasCommand {
             prepared = prepare_proposal(workspace, 'business', source, sha256_file(source), selected['id'])
             plan = append_action(workspace, 'business', Path(prepared['action_request']))
             read = inspect_next(workspace, 'business', Path(prepared['fragment_request']))
-            self.assertIn('ResolvedFields', read['report']['fragments'][0]['text'])
+            self.assertIn(target, read['report']['fragments'][0]['text'])
             assessment = source.parent / 'assessment.json'
             assessment.write_text(json.dumps({'outcome': 'inconclusive', 'observation': 'Declaration only, responsibility unknown.',
                 'fragment_report_sha256': read['sha256']}))

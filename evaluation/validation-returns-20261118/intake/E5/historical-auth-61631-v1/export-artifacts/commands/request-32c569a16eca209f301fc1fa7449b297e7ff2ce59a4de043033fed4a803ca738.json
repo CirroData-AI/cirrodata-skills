@@ -1,0 +1,28 @@
+{
+  "outcome": "inconclusive",
+  "observation": "Fragment shows CascadesContext CTE bookkeeping: setCteContext is a plain setter, putCTEIdToConsumer registers LogicalCTEConsumer instances by CTE id, and getCteIdToConsumers reads them back. This is CTE lifecycle machinery only; it does not show where column-level Ranger authorization is (or is not) applied to a CTE self-JOIN, so it does not explain the authorization bypass.",
+  "fragment_report_sha256": "30129c70d2292a83160fdf78993cf516384aa035d48b96c71290ce0c27d1c4d0",
+  "explanation_assessments": [
+    {
+      "explanation_id": "entry_or_guard_owns_behavior",
+      "state": "unknown",
+      "reason": "The CTE context setter/consumer registry does not reveal the authorization guard, so guard ownership cannot be judged from this fragment.",
+      "fragment_index": 0,
+      "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+    },
+    {
+      "explanation_id": "declared_target_owns_behavior",
+      "state": "contradicted_by_caller",
+      "reason": "setCteContext is only a setter and putCTEIdToConsumer only tracks consumer objects; neither owns the column-level authorization behavior at issue.",
+      "fragment_index": 0,
+      "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+    },
+    {
+      "explanation_id": "different_runtime_path_or_missing_contract",
+      "state": "unknown",
+      "reason": "No evidence here of a distinct runtime path or missing authorization contract; requires a read of the column-privilege / analysis path.",
+      "fragment_index": 0,
+      "excerpt_sha256": "e84c35051ae2c75df942d193121a1df64d57bedd3ad592dff32fb1322c5d5297"
+    }
+  ]
+}

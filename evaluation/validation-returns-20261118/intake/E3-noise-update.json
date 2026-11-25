@@ -1,0 +1,148 @@
+{
+  "format": "independent-current-noise-update/v1",
+  "status": "actual_returns_applied",
+  "first_pass": {
+    "scorable": 9,
+    "complete_hits": 8,
+    "known_unrelated": 33,
+    "context_count": 84,
+    "unclassified_context_count": 0,
+    "noise_lower": 0.39285714285714285,
+    "noise_upper": 0.39285714285714285
+  },
+  "applied": [
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "path": "be/src/vec/data_types/data_type_time_v2.cpp",
+      "blob_id": "53560fac4bab2d918606cc27d2c095a327d6630b",
+      "classification": "unrelated",
+      "reason": "该文件只实现 DateV2/DateTimeV2 的 to_string/push_number 序列化（第 46–96、143–195 行）、字符串→日期文本解析 read_date_v2_text_impl（第 98–107、197–206 行）以及 V1/V2 日期互转 cast_to/from_*（第 113–141、217–245 行）。它不含任何 numeric/DECIMAL/DOUBLE→DATE 的转换路径，也不处理 1.01 这类分级数值到日期的判定；该缺陷位于 BE 的 datelike/cast 包装路径，不在此文件。",
+      "receipt": {
+        "format": "independent-evidence-intake/v1",
+        "status": "actual_response_validated",
+        "request": {
+          "path": "evaluation/f1-cross-file-20261117/review/issue-50939-numeric-date-cast/request.json",
+          "sha256": "b5d4b38333cd43158a9b995072b52732f030e36de087029fdff84f239ba957f6"
+        },
+        "result": {
+          "path": "evaluation/validation-returns-20261118/intake/issue-50939-numeric-date-cast.return.json",
+          "sha256": "0e03badbad7c07e6c06a71a787ab88b68412a2ac650c004455308b131e457987"
+        },
+        "reviewer": "gaotianpeng",
+        "judgments": {
+          "be/src/vec/data_types/data_type_time_v2.cpp": "unrelated"
+        },
+        "identity_basis": "explicit human export, not cryptographic identity verification",
+        "quality_promotion": "requires separately bound whole-cohort consumption",
+        "prediction_or_historical_score_changed": false,
+        "first_pass_backfilled": false,
+        "required_test_authority": false,
+        "release_ready": false
+      }
+    },
+    {
+      "case_id": "community-68714-v1",
+      "path": "be/src/exprs/function/cast/cast_base.h",
+      "blob_id": "c7fdbce8ef8ecca76ddfe6ea11f5a3bd2bca30cd",
+      "classification": "relevant",
+      "reason": "第 71–86 行 CastUtil::static_cast_set 对 ToFieldType==uint8（Doris 布尔内部表示）显式走 static_cast<bool>(from)，正是 double→boolean 的转换实现，直接决定「非零 tiny DOUBLE 应判 true」；但字面量折叠与列执行分歧的触发点在别处，本文件只说明布尔转换机制本身。",
+      "receipt": {
+        "format": "independent-evidence-intake/v1",
+        "status": "actual_response_validated",
+        "request": {
+          "path": "evaluation/f1-cross-file-20261117/review/community-68714-v1/request.json",
+          "sha256": "74b70f75dce2bc33fa26229f5ea3bdc7aa289031037293d7bedc66208be5e01b"
+        },
+        "result": {
+          "path": "evaluation/validation-returns-20261118/intake/community-68714-v1.return.json",
+          "sha256": "9e697f1ed198f78509e20639e5edd85af76fa80d1608a7ab7cc033289b910edb"
+        },
+        "reviewer": "gaotianpeng",
+        "judgments": {
+          "be/src/exprs/function/cast/cast_base.h": "relevant",
+          "be/src/exprs/function/cast/function_cast.cpp": "relevant",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java": "relevant"
+        },
+        "identity_basis": "explicit human export, not cryptographic identity verification",
+        "quality_promotion": "requires separately bound whole-cohort consumption",
+        "prediction_or_historical_score_changed": false,
+        "first_pass_backfilled": false,
+        "required_test_authority": false,
+        "release_ready": false
+      }
+    },
+    {
+      "case_id": "community-68714-v1",
+      "path": "be/src/exprs/function/cast/function_cast.cpp",
+      "blob_id": "75879ebf6b3461787ae6726138d9bcfe22c8ed26",
+      "classification": "relevant",
+      "reason": "第 286–288 行 TYPE_BOOLEAN 分派到 create_boolean_wrapper，是 double→boolean 的实际进入点；prepare_remove_nullable/prepare_impl（第 169–342 行）构建转换 wrapper，布局上解释了列路径如何命中 bool 转换。",
+      "receipt": {
+        "format": "independent-evidence-intake/v1",
+        "status": "actual_response_validated",
+        "request": {
+          "path": "evaluation/f1-cross-file-20261117/review/community-68714-v1/request.json",
+          "sha256": "74b70f75dce2bc33fa26229f5ea3bdc7aa289031037293d7bedc66208be5e01b"
+        },
+        "result": {
+          "path": "evaluation/validation-returns-20261118/intake/community-68714-v1.return.json",
+          "sha256": "9e697f1ed198f78509e20639e5edd85af76fa80d1608a7ab7cc033289b910edb"
+        },
+        "reviewer": "gaotianpeng",
+        "judgments": {
+          "be/src/exprs/function/cast/cast_base.h": "relevant",
+          "be/src/exprs/function/cast/function_cast.cpp": "relevant",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java": "relevant"
+        },
+        "identity_basis": "explicit human export, not cryptographic identity verification",
+        "quality_promotion": "requires separately bound whole-cohort consumption",
+        "prediction_or_historical_score_changed": false,
+        "first_pass_backfilled": false,
+        "required_test_authority": false,
+        "release_ready": false
+      }
+    },
+    {
+      "case_id": "community-68714-v1",
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+      "blob_id": "3ea2573e36bc353dbef4f6e63269f106e38b8f90",
+      "classification": "relevant",
+      "reason": "FE Nereids 侧 Cast 节点与 withConstantArgs（第 279–281 行）是字面量常量折叠的载体，castNullable 只讨论可空性、不直接求值；字面量 vs 列不一致很可能经此折叠路径与 BE 执行路径分叉，故列为上下文，不据此认定职责。",
+      "receipt": {
+        "format": "independent-evidence-intake/v1",
+        "status": "actual_response_validated",
+        "request": {
+          "path": "evaluation/f1-cross-file-20261117/review/community-68714-v1/request.json",
+          "sha256": "74b70f75dce2bc33fa26229f5ea3bdc7aa289031037293d7bedc66208be5e01b"
+        },
+        "result": {
+          "path": "evaluation/validation-returns-20261118/intake/community-68714-v1.return.json",
+          "sha256": "9e697f1ed198f78509e20639e5edd85af76fa80d1608a7ab7cc033289b910edb"
+        },
+        "reviewer": "gaotianpeng",
+        "judgments": {
+          "be/src/exprs/function/cast/cast_base.h": "relevant",
+          "be/src/exprs/function/cast/function_cast.cpp": "relevant",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java": "relevant"
+        },
+        "identity_basis": "explicit human export, not cryptographic identity verification",
+        "quality_promotion": "requires separately bound whole-cohort consumption",
+        "prediction_or_historical_score_changed": false,
+        "first_pass_backfilled": false,
+        "required_test_authority": false,
+        "release_ready": false
+      }
+    }
+  ],
+  "equal_current_arms": [
+    "F1",
+    "P2",
+    "F345"
+  ],
+  "H1_contexts_not_affected": true,
+  "historical_0d6317b_and_4b13e25": "whole-cohort facts consumption still required; not rescored here",
+  "responsibility_or_necessary_tests_changed": false,
+  "frozen_files_overwritten": false,
+  "formal_quality_proof": false,
+  "release_ready": false
+}

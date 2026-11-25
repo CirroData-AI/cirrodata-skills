@@ -1,0 +1,376 @@
+diff --git a/cirrodata_skills/conversion_entry_navigation.py b/cirrodata_skills/conversion_entry_navigation.py
+new file mode 100644
+index 00000000..e21a94bf
+--- /dev/null
++++ b/cirrodata_skills/conversion_entry_navigation.py
+@@ -0,0 +1,119 @@
++"""Exact conversion entries and bounded metadata continuations, never body proof."""
++from pathlib import PurePosixPath
++
++from .file_roles import is_test_path
++from .sql_problem_features import identifier_parts
++
++
++def primary_calls(features):
++    return sorted({call.lower() for op in features['operations']
++                   if op['id'] == 'type_conversion' and op.get('retrieval_priority', 0) == 0
++                   for call in op.get('calls', [])})
++
++
++def candidates(features, anchors, declarations, indexed_files, literal_includes=None):
++    calls = set(primary_calls(features))
++    types = set(features['conversion_target_types'][:4])
++    if not calls or not types:
++        return {}, {'status': 'not_primary_typed_conversion', 'source_bytes_read': 0}
++    roots = {}
++    for anchor in anchors:
++        if (anchor['kind'] == 'function_execution' and anchor['key'] in calls
++                and not is_test_path(anchor['path'])):
++            roots.setdefault(anchor['path'], []).append({'symbol': anchor['symbol'],
++                'line': anchor['line'], 'kind': 'literal_execution_name', 'blob_id': anchor['blob_id']})
++    for path, rows in declarations.items():
++        if path.endswith('.java') and not is_test_path(path):
++            for row in rows:
++                if row['kind'] == 'class' and row['name'].lower() in calls:
++                    roots.setdefault(path, []).append({'symbol': row['name'], 'line': row['line'],
++                        'kind': 'exact_operation_type', 'extraction_method': row['extraction_method']})
++    ordered = sorted(roots)
++    result = {}
++    for path in ordered[:4]:
++        result[path] = {'operation_id': 'type_conversion', 'operation_tokens': sorted(calls),
++            'retrieval_priority': 0, 'score': 0, 'conversion_navigation_rank': 0,
++            'confidence': 'exact_indexed_operation_entry_not_body_proof',
++            'indexed_operation_entries': roots[path][:4], 'body_inspected': False,
++            'operation_entries_truncated': len(roots[path]) > 4,
++            'indexed_declarations': [],
++            'runtime_dispatch_resolved': False}
++    # Already-loaded file tokens are a lexical index, not observed calls. Only
++    # unique out-of-line definition paths can become candidates; overload and
++    # receiver resolution stay unknown. Generic methods without a target type
++    # token (e.g. to_string) cannot donate navigation priority.
++    qualified = {}
++    for path, rows in declarations.items():
++        if not path.endswith(('.cpp', '.cc')) or is_test_path(path):
++            continue
++        for row in rows:
++            if row['kind'] in ('function', 'method') and '::' in row['name']:
++                member = row['name'].rsplit('::', 1)[-1]
++                if identifier_parts(member) & types:
++                    qualified.setdefault(member, {}).setdefault(path, []).append(row)
++    continued, ambiguous, include_gaps = {}, [], []
++    for source in ordered[:4]:
++        tokens = set(indexed_files.get(source, {}).get('tokens', []))
++        included = {}
++        for include in (literal_includes or {}).get(source, []):
++            name = include['literal_path']
++            part = PurePosixPath(name)
++            if part.is_absolute() or '..' in part.parts or '\\' in name:
++                continue
++            local = str(PurePosixPath(source).parent / part)
++            matches = ([local] if local in indexed_files else sorted(
++                path for path in indexed_files if path == name or path.endswith('/' + name)))
++            if len(matches) == 1:
++                included[PurePosixPath(matches[0]).with_suffix('')] = {
++                    'literal_path': name, 'header_path': matches[0],
++                    'source_line': include['line']}
++            else:
++                include_gaps.append({'source_path': source, 'include': name,
++                    'status': 'missing_or_ambiguous_indexed_include', 'candidate_count': len(matches)})
++        for member, paths in sorted(qualified.items()):
++            if member not in tokens:
++                continue
++            targets = [path for path in paths if path != source
++                       and PurePosixPath(path).with_suffix('') in included]
++            if len(targets) != 1:
++                if targets:
++                    ambiguous.append({'source_path': source, 'member': member,
++                        'status': 'ambiguous_indexed_definition', 'candidate_count': len(targets),
++                        'candidate_paths': sorted(targets)[:4]})
++                continue
++            path = targets[0]
++            for row in paths[path][:4]:
++                continued.setdefault(path, []).append({'source_path': source,
++                    'indexed_token': member, 'symbol': row['name'], 'line': row['line'],
++                    'indexed_include': included[PurePosixPath(path).with_suffix('')],
++                    'extraction_method': row['extraction_method']})
++    for path in sorted(continued)[:4]:
++        if path in result:
++            continue
++        result[path] = {'operation_id': 'type_conversion', 'operation_tokens': sorted(calls),
++            'retrieval_priority': 0, 'score': 0, 'conversion_navigation_rank': 1,
++            'confidence': 'indexed_token_to_qualified_definition_not_call_proof',
++            'indexed_declarations': [{'symbol': r['symbol'], 'line': r['line'],
++                'extraction_method': r['extraction_method']} for r in continued[path][:4]],
++            'indexed_token_origins': continued[path][:4], 'body_inspected': False,
++            'origins_truncated': len(continued[path]) > 4,
++            'receiver_binding': 'not_verified', 'runtime_dispatch_resolved': False}
++    tests = sorted(path for path in indexed_files if path.endswith('.groovy')
++                   and is_test_path(path)
++                   and types <= identifier_parts(PurePosixPath(path).stem)
++                   and calls & identifier_parts(PurePosixPath(path).stem)) if roots else []
++    for path in tests[:4]:
++        result[path] = {'operation_id': 'type_conversion', 'operation_tokens': sorted(calls),
++            'retrieval_priority': 0, 'score': 0, 'conversion_navigation_rank': 1,
++            'confidence': 'indexed_operation_type_test_name_not_assertion_proof',
++            'indexed_declarations': [],
++            'body_inspected': False, 'required_test_authority': False}
++    return result, {'status': 'indexed_candidates_only', 'roots': ordered[:4],
++        'roots_truncated': len(ordered) > 4, 'definition_paths': sorted(continued)[:4],
++        'definitions_truncated': len(continued) > 4,
++        'ambiguous_definitions': ambiguous[:16], 'ambiguities_truncated': len(ambiguous) > 16,
++        'include_gaps': include_gaps[:16], 'include_gaps_truncated': len(include_gaps) > 16,
++        'test_paths': tests[:4], 'tests_truncated': len(tests) > 4,
++        'candidate_limit_per_kind': 4, 'source_bytes_read': 0,
++        'extra_index_reads': 0, 'compiler_resolution_verified': False,
++        'necessary_companions_inferred': False, 'required_test_authority': False}
+diff --git a/cirrodata_skills/investigation_cycle.py b/cirrodata_skills/investigation_cycle.py
+index 59c9c1dc..3bd1285f 100644
+--- a/cirrodata_skills/investigation_cycle.py
++++ b/cirrodata_skills/investigation_cycle.py
+@@ -69,6 +69,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+                       Path(__file__).with_name('investigation_explanations.py').read_bytes() +
+                       Path(__file__).with_name('investigation_selection.py').read_bytes() +
+                       Path(__file__).with_name('helper_tree_binding.py').read_bytes() +
++                      Path(__file__).with_name('conversion_entry_navigation.py').read_bytes() +
+                       Path(__file__).with_name('fragment_requests.py').read_bytes())
+     directory = run/'investigation-actions'
+     if directory.is_symlink():
+diff --git a/cirrodata_skills/localization_investigation.py b/cirrodata_skills/localization_investigation.py
+index e25a193f..8b97a402 100644
+--- a/cirrodata_skills/localization_investigation.py
++++ b/cirrodata_skills/localization_investigation.py
+@@ -233,6 +233,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+     business_candidates = {}
+     named_tests, test_metadata = [], None
+     companion_records = []
++    conversion_candidates, conversion_navigation = {}, None
+     entry_records = []
+     entry_type_mismatches = []
+     if relation_index is not None:
+@@ -249,10 +250,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                 operation['retrieval_priority'] = 1
+                 operation['statement_role_hint'] = 'possible_setup_behind_description_declarations'
+         from .relation_index import query_relations, navigation_keys, discovery_anchor
++        from .conversion_entry_navigation import primary_calls, candidates as conversion_entries
++        literal_includes = {}
+         relation_hits, relation_binding = query_relations(repo, relation_index, baseline,
+-                                                         features['function_calls'] + terms + navigation_keys(problem) + business.type_keys,
+-                                                         qualified_type_paths=business.qualified_type_paths)
++                                                         features['function_calls'] + primary_calls(features) + terms + navigation_keys(problem) + business.type_keys,
++                                                         qualified_type_paths=business.qualified_type_paths,
++                                                         literal_includes=literal_includes)
+         business_candidates.update(business.inheritance_candidates(relation_hits))
++        conversion_candidates, conversion_navigation = conversion_entries(features, relation_hits,
++            business.declarations_by_path, native.indexed_files, literal_includes)
+         for anchor in relation_hits:
+             if not discovery_anchor(anchor):
+                 continue
+@@ -267,6 +273,11 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         if previous is None or (evidence.get('retrieval_priority', 0), -evidence['score']) <= (
+                 previous.get('retrieval_priority', 0), -previous['score']):
+             proposals[path] = evidence
++    for path, evidence in conversion_candidates.items():
++        # Preserve independent literal entry / definition-index provenance even
++        # when a broader operation co-occurrence already proposed this file.
++        proposals[path] = {**proposals.get(path, {}), **evidence,
++            'auxiliary_operation_evidence': proposals.get(path, {})}
+     for path in callable_candidates:
+         # Independent named-call evidence must not inherit an argument CAST's
+         # demotion merely because both names occur in the same source file.
+@@ -299,6 +310,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                     'confidence': 'indexed_test_name_not_assertion_proof',
+                     'auxiliary_operation_evidence': previous}
+     ranked = sorted(candidates, key=lambda path: (proposals.get(path, {}).get('retrieval_priority', 0),
++                                                proposals.get(path, {}).get('conversion_navigation_rank', 2),
+                                                 path not in callable_candidates,
+                                                 path not in business_candidates, path not in direct_matches, -proposals.get(path, {}).get("score", 0),
+                                                 -len(candidates[path]), path))
+@@ -319,6 +331,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+         while split < len(remaining) and remaining[split] in callable_candidates:
+             split += 1
+         inspection_order = remaining[:split] + promoted + remaining[split:]
++    if conversion_candidates:
++        conversion_first = sorted(conversion_candidates,
++            key=lambda path: (conversion_candidates[path]['conversion_navigation_rank'], path))
++        inspection_order = conversion_first + [p for p in inspection_order if p not in conversion_candidates]
+     files = []
+     inspected_bytes = 0
+     inspected_files = 0
+@@ -673,6 +689,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+                       "sql_assertion_scan": sql_scan,
+                       "assertion_coverage": "unreviewed", "static_assertion_links": assertion_links})
+     files.sort(key=lambda item: (item['operation_evidence'].get('retrieval_priority', 0),
++                                item['operation_evidence'].get('conversion_navigation_rank', 2),
+                                 item['operation_evidence'].get('companion_schedule_priority', 0),
+                                 item['path'] not in business_priority_paths and item['path'] not in companion_paths,
+                                 -item['operation_evidence'].get('score', 0) if item['path'] in business_priority_paths or item['path'] in companion_paths else 0,
+@@ -687,7 +704,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+     observed_route_paths = {anchor['path'] for anchor in relation_hits
+                             if features.get('observed_route') and anchor['kind'] == 'http_route'}
+     selected, source_context_selection = select_source_context(selected, callable_paths=callable_candidates,
+-        behavior_anchor_paths=observed_route_paths)
++        behavior_anchor_paths=observed_route_paths | set(conversion_candidates))
+     for deferred in source_context_selection['deferred']:
+         deferred['already_accounted_read_bytes'] = source_read_bytes.get(deferred['path'], 0)
+     source_context_selection['deferred_already_accounted_bytes'] = sum(
+@@ -790,6 +807,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
+     if relation_index is not None:
+         from .relation_index import deferred_navigation
+         report['budget']['deferred_navigation'] = deferred_navigation(relation_hits, inspection_deferred)
++        report['budget']['conversion_entry_navigation'] = conversion_navigation
+         report['budget']['deferred_written_dependencies'] = {'candidates': deferred_types, **deferred_type_stats}
+         report['budget']['deferred_indexed_operations'] = {'candidates': deferred_operations, **deferred_operation_stats,
+             'shared_metadata_tree_lookup_limit': 8}
+diff --git a/cirrodata_skills/native_companions.py b/cirrodata_skills/native_companions.py
+index 2baeb5df..dd9cdd95 100644
+--- a/cirrodata_skills/native_companions.py
++++ b/cirrodata_skills/native_companions.py
+@@ -16,6 +16,7 @@ class NativeCompanions:
+         self.bytes = path.stat().st_size
+         self.paths = set()
+         self.helper_files = []  # Reuse this same already-budgeted metadata pass.
++        self.indexed_files = {}
+         self.binding = files_sha256  # Already verified with the entire bound index.
+         self.status = 'bound_file_names_only'
+         if self.bytes > available_metadata_bytes:
+@@ -25,6 +26,8 @@ class NativeCompanions:
+         for line in path.read_text().splitlines():
+             row = json.loads(line)
+             value = row['path']
++            if value.endswith(('.cpp', '.cc', '.h', '.hpp', '.groovy')):
++                self.indexed_files[value] = {'tokens': row.get('tokens', [])}
+             if value.endswith('.groovy'):
+                 self.helper_files.append(value)
+             if value.endswith(('.h', '.hpp', '.hh')) and not row.get('is_test'):
+diff --git a/cirrodata_skills/relation_index.py b/cirrodata_skills/relation_index.py
+index 685001a3..6e05d3e5 100644
+--- a/cirrodata_skills/relation_index.py
++++ b/cirrodata_skills/relation_index.py
+@@ -225,7 +225,8 @@ def resolve_anchors(records: list[dict], *, indexed_files: dict[str, str] | None
+ 
+ 
+ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str], *,
+-                    qualified_type_paths: dict | None = None) -> tuple[list[dict], dict]:
++                    qualified_type_paths: dict | None = None,
++                    literal_includes: dict | None = None) -> tuple[list[dict], dict]:
+     binding = validate_index(repo, index, baseline)
+     # Old bytes remain verifiable and frozen reports stay readable. Fresh
+     # navigation must not consume the old generic-bound-as-parent extraction.
+@@ -291,6 +292,11 @@ def query_relations(repo: Path, index: Path, baseline: str, keys: list[str], *,
+                 catalog.setdefault(item['qualified_name'], set()).add(item['path'])
+         qualified_type_paths.clear()
+         qualified_type_paths.update(catalog)
++    if literal_includes is not None:
++        literal_includes.clear()
++        for item in records:
++            if item['kind'] == 'source_include' and item.get('source_complete') is True:
++                literal_includes.setdefault(item['path'], []).append(item)
+     return hits, {'binding_schema': RELATION_SCHEMA,
+                   'navigation_expansion':expansion,
+                   'relations_sha256': binding['index_files_sha256']['relations.jsonl'],
+diff --git a/tests/test_conversion_entry_navigation.py b/tests/test_conversion_entry_navigation.py
+new file mode 100644
+index 00000000..6add3542
+--- /dev/null
++++ b/tests/test_conversion_entry_navigation.py
+@@ -0,0 +1,100 @@
++import tempfile
++import unittest
++
++from cirrodata_skills.conversion_entry_navigation import candidates, primary_calls
++from tests import test_business_navigation as fixtures
++
++
++FEATURES = {'operations': [{'id': 'type_conversion', 'calls': ['cast'],
++                          'retrieval_priority': 0}], 'conversion_target_types': ['date']}
++
++
++class ConversionEntryNavigationTest(unittest.TestCase):
++    def anchor(self, path='native/entry.h'):
++        return {'path': path, 'kind': 'function_execution', 'key': 'cast',
++                'symbol': 'CAST', 'line': 2, 'blob_id': 'a' * 40}
++
++    def definition(self, path='native/value.cpp'):
++        return {'path': path, 'kind': 'function', 'name': 'CalendarValue::read_date_number',
++                'line': 5, 'extraction_method': 'regex'}
++
++    def test_exact_entry_can_continue_to_unique_indexed_definition_without_body_claim(self):
++        row = self.definition()
++        result, stats = candidates(FEATURES, [self.anchor()], {row['path']: [row]},
++            {'native/entry.h': {'tokens': ['read_date_number']}, 'native/value.h': {}},
++            {'native/entry.h': [{'literal_path': 'value.h', 'line': 1}]})
++        self.assertIn(row['path'], result)
++        self.assertEqual('not_verified', result[row['path']]['receiver_binding'])
++        self.assertFalse(result[row['path']]['body_inspected'])
++        self.assertEqual(0, stats['source_bytes_read'])
++        self.assertEqual(0, stats['extra_index_reads'])
++
++    def test_ambiguous_definition_comments_and_secondary_operation_do_not_gain_authority(self):
++        one, two = self.definition(), self.definition('native/value.cc')
++        result, stats = candidates(FEATURES, [self.anchor()], {one['path']: [one], two['path']: [two]},
++            {'native/entry.h': {'tokens': ['read_date_number']}, 'native/value.h': {}},
++            {'native/entry.h': [{'literal_path': 'value.h', 'line': 1}]})
++        self.assertEqual(['native/entry.h'], list(result))
++        self.assertEqual(2, stats['ambiguous_definitions'][0]['candidate_count'])
++        secondary = {**FEATURES, 'operations': [{**FEATURES['operations'][0], 'retrieval_priority': 1}]}
++        self.assertEqual([], primary_calls(secondary))
++        self.assertEqual({}, candidates(secondary, [self.anchor()], {}, {})[0])
++        # File tokens alone cannot create an operation entry or an exact edge.
++        self.assertEqual({}, candidates(FEATURES, [], {one['path']: [one]},
++            {'native/entry.h': {'tokens': ['read_date_number']}})[0])
++
++    def test_candidates_are_bounded_and_test_filename_is_not_assertion_admission(self):
++        anchors = [self.anchor(f'native/entry{i}.h') for i in range(6)]
++        files = {f'regression-test/suites/x/test_cast_date_{i}.groovy': {'tokens': []}
++                 for i in range(6)}
++        result, stats = candidates(FEATURES, anchors, {}, files)
++        self.assertTrue(stats['roots_truncated'])
++        self.assertTrue(stats['tests_truncated'])
++        self.assertEqual(8, len(result))
++        self.assertTrue(all(not result[p]['required_test_authority'] for p in stats['test_paths']))
++
++    def test_full_investigation_retains_unread_native_roots_and_reads_assertions_in_budget(self):
++        sources = {
++            'native/entry.h': '''#include "value.h"
++struct Entry {
++ static constexpr auto name = "CAST";
++ void execute() { value.read_date_number(1); }
++};
++''' + ('// padding\n' * 7000),
++            'native/value.cpp': 'bool CalendarValue::read_date_number(int x) { return x; }\n' + ('// padding\n' * 7000),
++            'native/value.h': 'class CalendarValue { bool read_date_number(int x); };',
++            'expressions/Cast.java': 'class Cast {\n Object value() { return null; }\n}',
++            'regression-test/suites/x/test_cast_date.groovy': 'suite("probe") {\n qt_result "select cast(1 as date)"\n}\n',
++            'regression-test/data/x/test_cast_date.out': '-- !result --\n1\n',
++            'noise/Multicast.java': 'class Multicast {\n void castToDate() {}\n}',
++        }
++        with tempfile.TemporaryDirectory() as directory:
++            report = fixtures.BusinessNavigationTest().report(directory, 'Casting a number to date is wrong',
++                'select cast(1 as date)', sources)
++        by_path = {r['path']: r for r in report['files']}
++        for path in ('native/entry.h', 'native/value.cpp'):
++            self.assertIn(path, by_path)
++            self.assertEqual('deferred_budget', by_path[path]['inspection_status'])
++            self.assertEqual([], by_path[path]['implementation_evidence'])
++        test = by_path['regression-test/suites/x/test_cast_date.groovy']
++        self.assertEqual('bound_static', test['sql_assertion_evidence'][0]['golden']['status'])
++        self.assertFalse(report['automatic_mutation_authorized'])
++        self.assertEqual([], report['required_tests'])
++        self.assertLessEqual(report['budget']['inspected_bytes'], 262144)
++        self.assertEqual(65536, report['budget']['max_blob_bytes'])
++        self.assertEqual(0, report['budget']['conversion_entry_navigation']['source_bytes_read'])
++
++    def test_filename_only_test_without_golden_is_not_admitted(self):
++        with tempfile.TemporaryDirectory() as directory:
++            report = fixtures.BusinessNavigationTest().report(directory, 'Casting a number to date is wrong',
++                'select cast(1 as date)', {
++                    'native/entry.h': 'struct Entry { static constexpr auto name = "CAST"; };',
++                    'regression-test/suites/x/test_cast_date.groovy': 'suite("probe") {\n sql "select 1"\n}\n',
++                    'noise/entry.h': '// static constexpr auto name = "CAST";\nstruct Noise {};',
++                })
++        self.assertNotIn('regression-test/suites/x/test_cast_date.groovy', [r['path'] for r in report['files']])
++        self.assertNotIn('noise/entry.h', report['budget']['conversion_entry_navigation']['roots'])
++
++
++if __name__ == '__main__':
++    unittest.main()

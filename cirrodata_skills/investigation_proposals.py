@@ -47,21 +47,35 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     if len(matches)!=1:
         raise QualificationError('select exactly one existing generated proposal')
     proposal=matches[0]
+    generated_id = proposal_id
     payload={k:v for k,v in proposal.items() if k!='id'}
     if hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()!=proposal_id:
         raise QualificationError('generated proposal content drift')
     hypotheses=[h for h in schedule.get('hypotheses',[]) if h['id']==proposal['hypothesis_id']]
+    evidence_target = {'path': proposal['path'], 'blob_id': proposal['blob_id']}
+    # A regenerated helper continuation is owned by its observed test's
+    # hypothesis. The new target still passes exact baseline tree validation.
+    if continuation is not None and proposal.get('question_kind') in (
+            'inspect_fragment_test_helper', 'inspect_fragment_helper_delegation', 'inspect_fragment_helper_callee'):
+        evidence_target = proposal.get('continuation_anchor', evidence_target)
     if (len(hypotheses)!=1 or hypotheses[0]['evidence_sha256']!=proposal['hypothesis_evidence_sha256']
             or hashlib.sha256(json.dumps(hypotheses[0]['evidence'],sort_keys=True,separators=(',',':')).encode()).hexdigest()!=hypotheses[0]['evidence_sha256']
             or hypotheses[0]['editable'] is not False or hypotheses[0]['status']!='unconfirmed'
-            or not any(e['path']==proposal['path'] and e['blob_id']==proposal['blob_id'] for e in hypotheses[0]['evidence'])
+            or not any(e['path']==evidence_target['path'] and e['blob_id']==evidence_target['blob_id']
+                       for e in hypotheses[0]['evidence'])
             or proposal['automatic_execution'] is not False or proposal['root_cause_confirmed'] is not False):
         raise QualificationError('proposal lacks matching unconfirmed hypothesis evidence')
     if not isinstance(proposal['purpose'],str) or not 1<=len(proposal['purpose'])<=2000:
         raise QualificationError('proposal distinguishing question invalid')
     fragments=proposal['fragment_request']
+    unbound = proposal.get('requires_tree_binding') is True
     try:
-        line_mode = validate_request(fragments)
+        if unbound:
+            from .helper_tree_binding import validate_navigation
+            validate_navigation(proposal)
+            line_mode = fragments.get('schema_version') != MATCH_VERSION
+        else:
+            line_mode = validate_request(fragments)
     except QualificationError as exc:
         raise QualificationError('invalid generated proposal fragment request') from exc
     if len(fragments['fragments'])!=1:
@@ -77,7 +91,15 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     tree=git_output(Path(contract['repository']['path']),'ls-tree','-z',baseline,'--',fragment['path']).split(b'\0')[0]
     metadata,separator,name=tree.partition(b'\t');fields=metadata.split()
     if (not separator or len(fields)!=3 or fields[0] not in (b'100644',b'100755')
-            or name.decode()!=fragment['path'] or fields[2].decode()!=proposal['blob_id']
+            or name.decode()!=fragment['path']):
+        raise QualificationError('proposal source tree/blob mismatch')
+    if unbound:
+        from .helper_tree_binding import materialize_navigation
+        proposal = materialize_navigation(proposal, fields[2].decode(), baseline)
+        proposal_id = proposal['id']
+        fragments = proposal['fragment_request']; fragment = fragments['fragments'][0]
+        line_mode = validate_request(fragments)
+    if (fields[2].decode()!=proposal['blob_id']
             or ((line_mode or fragments.get('schema_version') == MATCH_VERSION)
                 and fragment['blob_id'] != proposal['blob_id'])):
         raise QualificationError('proposal source tree/blob mismatch')
@@ -94,7 +116,7 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     directory=input_root/'investigation-proposals'
     if directory.is_symlink():raise QualificationError('proposal directory cannot be a symlink')
     directory.mkdir(exist_ok=True)
-    output=directory/proposal_id
+    output=directory/generated_id
     try:output.mkdir()
     except FileExistsError as exc:raise QualificationError('proposal already materialized; preserve existing requests') from exc
     fragment_path=output/'fragments.json'
@@ -112,6 +134,7 @@ def _prepare_proposal(workspace: Path, run_id: str, source_path: Path, source_sh
     if sha256_file(source_path)!=source_sha256:
         raise QualificationError('source changed after materialization; generated requests remain stale and must not execute')
     return {'proposal_id':proposal_id,'hypothesis_id':proposal['hypothesis_id'],
+            **({'navigation_proposal_id':generated_id, 'binding_metadata':proposal['binding_metadata']} if unbound else {}),
             'action_request':str(action_path),'fragment_request':str(fragment_path),
             'selection_source':'explicit_caller_selection_of_generated_question',
             'allowed_files':[],'required_tests':[],'automatic_mutation_authorized':False}

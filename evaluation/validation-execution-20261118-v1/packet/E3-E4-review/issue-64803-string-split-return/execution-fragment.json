@@ -1,0 +1,67 @@
+{
+  "schema_version": "cirrodata.fragment-investigation/v1",
+  "run_id": "issue-64803-string-split-return",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "input_sha256": "0dd02b92c1ada8fae241db74acdcd3ef21474f4b24c11712f2a3c66dba6c3af0",
+  "parent_sha256": "52aa1a766f301ca1b17cc133dc05251e33cdca3bc5be7ca0a2a24b8c9a925799",
+  "request_sha256": "7e94757edc6997ac7541238b3fb591dba28f33b6a9409d8f05845bf4a8ec0228",
+  "sequence": 5,
+  "fragments": [
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/JdbcUtils.groovy",
+      "blob_id": "821b80c3365f3a254440db23381641ee72081b90",
+      "offset": 3570,
+      "length": 8192,
+      "terms": [
+        "executeToStringList"
+      ],
+      "text": "    static Tuple2<List<List<Object>>, ResultSetMetaData> executeToStringList(Connection conn, String sql) {\n        conn.prepareStatement(sql).withCloseable { stmt ->\n            boolean hasResultSet = stmt.execute()\n            if (!hasResultSet) {\n                return [ImmutableList.of(ImmutableList.of(stmt.getUpdateCount())), null]\n            } else {\n                return toStringList(stmt.resultSet)\n            }\n        }\n    }\n\n    static Tuple2<List<List<Object>>, ResultSetMetaData> toList(ResultSet resultSet) {\n        resultSet.withCloseable {\n            List<List<Object>> rows = new ArrayList<>()\n            def columnCount = resultSet.metaData.columnCount\n            while (resultSet.next()) {\n                def row = new ArrayList<>()\n                for (int i = 1; i <= columnCount; ++i) {\n                    row.add(resultSet.getObject(i))\n                }\n                rows.add(row)\n            }\n            return [rows, resultSet.metaData]\n        }\n    }\n\n    static Tuple2<List<List<Object>>, ResultSetMetaData> toStringList(ResultSet resultSet) {\n        resultSet.withCloseable {\n            List<List<Object>> rows = new ArrayList<>()\n            def columnCount = resultSet.metaData.columnCount\n            while (resultSet.next()) {\n                def row = new ArrayList<>()\n                for (int i = 1; i <= columnCount; ++i) {\n                    try {\n                        row.add(resultSet.getObject(i))\n                    } catch (Throwable t) {\n                        if(resultSet.getBytes(i) != null){\n                            row.add(new String(resultSet.getBytes(i)))\n                        } else {\n                            row.add(resultSet.getObject(i))\n                        }\n                    }\n                }\n                rows.add(row)\n            }\n            return [rows, resultSet.metaData]\n        }\n    }\n}\n",
+      "excerpt_sha256": "900304242d4855ede3cd176372691a24c74d117813aeb62ebba24944dc3487bf",
+      "line_start": 93,
+      "symbols": [
+        {
+          "term": "executeToStringList",
+          "kind": "code_reference",
+          "line": 1,
+          "confidence": "lexical_only"
+        }
+      ],
+      "reused": false,
+      "locator": {
+        "kind": "groovy_declaration",
+        "candidate_count": 1,
+        "candidate_count_is_lower_bound": false,
+        "selected_occurrence": 1,
+        "declaration_count": 2,
+        "parameter_hints_applied": [
+          {
+            "index": 1,
+            "written_type": "String"
+          }
+        ],
+        "parameter_hint_resolution": "exact_written_types_only_not_type_resolution",
+        "parameter_hint_result": "exact_written_match",
+        "header_line": 93,
+        "symbol_line": 93,
+        "overload_resolution": "not_verified"
+      }
+    }
+  ],
+  "producer_sha256": "3f7740525ca07e170f1443e37bcc3a912725ad4f619fd5b80bae5ae62d900f5e",
+  "round_read_bytes": 5475,
+  "cumulative_read_bytes": 478914,
+  "cache_read_bytes": 0,
+  "allowed_files": [],
+  "required_tests": [],
+  "automatic_mutation_authorized": false,
+  "semantic_correctness": "not_evaluated",
+  "selection_source": "explicit_caller_request",
+  "symbol_relations": [
+    {
+      "source": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/JdbcUtils.groovy",
+      "term": "executeToStringList",
+      "candidate_targets": [],
+      "confidence": "fragment_lexical_only"
+    }
+  ]
+}

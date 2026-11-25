@@ -68,6 +68,10 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
     producer = digest(Path(__file__).read_bytes() + schema_raw +
                       Path(__file__).with_name('investigation_explanations.py').read_bytes() +
                       Path(__file__).with_name('investigation_selection.py').read_bytes() +
+                      Path(__file__).with_name('helper_tree_binding.py').read_bytes() +
+                      Path(__file__).with_name('helper_continuations.py').read_bytes() +
+                      Path(__file__).with_name('groovy_body_navigation.py').read_bytes() +
+                      Path(__file__).with_name('conversion_entry_navigation.py').read_bytes() +
                       Path(__file__).with_name('fragment_requests.py').read_bytes())
     directory = run/'investigation-actions'
     if directory.is_symlink():

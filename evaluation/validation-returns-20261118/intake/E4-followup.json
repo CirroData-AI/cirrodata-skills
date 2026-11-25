@@ -1,0 +1,69 @@
+{
+  "reviewer": "gaotianpeng",
+  "source": "explicit_human_response",
+  "independence": {
+    "participated_in_localization": false,
+    "participated_in_rule_changes": false,
+    "prediction_rankings_viewed_before_conclusion": false
+  },
+  "reviewed_at_utc": "2026-11-18",
+  "human_response": {
+    "path": "evaluation/validation-returns-20261118/human-response.txt",
+    "sha256": "eacdbaa40683da557ab9a70422cae07f673fd848bd9f1cf635607f612bfa3de1"
+  },
+  "format": "independent-followup-summary/v1",
+  "judgments": [
+    {
+      "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+      "source": {
+        "path": "evaluation/validation-execution-20261118-v1/packet/E3-E4-review/issue-64803-string-split-return/source/regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "sha256": "a912c03e71132d9d1534483f56eb209e9cc79fd6f56eb52f961e4b4264ea679e"
+      },
+      "blob_id": "148532db541dc5029843173e08e9b952d42d29c7",
+      "classification": "relevant",
+      "reason": "第 876–914 行含 split_by_string 系列，其中第 886–889 行是空输入用例，第 887 行 split_by_string('',',') 正是复现语句；但每句都经 testFoldConst 做「开/关折叠」两侧对比，两侧若同样错误则测试仍通过，不能单凭存在即证明 [''] 为期望值。"
+    },
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+      "source": {
+        "path": "evaluation/validation-execution-20261118-v1/packet/E3-E4-review/issue-64803-string-split-return/source/regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+        "sha256": "e5a72c5de4e0fdc67b0e059a2e52e098aa75164e46e8f1b6c6d78eae70b2f634"
+      },
+      "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+      "classification": "relevant",
+      "reason": "testFoldConst（第 1789–1816 行）是书写/执行 helper，先 debug_skip_fold_constant=false 执行得折叠结果，再 =true 执行得 BE 期望并交 OutputUtils.checkOutput 比较——这是套件对该函数的执行机制。"
+    },
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+      "source": {
+        "path": "evaluation/validation-execution-20261118-v1/packet/E3-E4-review/issue-64803-string-split-return/source/regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy",
+        "sha256": "76d6118c3f59bd238780cb80373c1bf00a6896b2d80787c895ff69ceddbcc5bf"
+      },
+      "blob_id": "d051a9dc654973ac4048778248aa25d7b8d26050",
+      "classification": "relevant",
+      "reason": "checkOutput/checkCell（第 114–158 行、60–112 行）是逐格字符串比较，决定空数组 [] 与 [\"\"] 是否被判不一致。"
+    },
+    {
+      "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/JdbcUtils.groovy",
+      "source": {
+        "path": "evaluation/validation-execution-20261118-v1/packet/E3-E4-review/issue-64803-string-split-return/source/regression-test/framework/src/main/groovy/org/apache/doris/regression/util/JdbcUtils.groovy",
+        "sha256": "cf294c315467fe8da6807ccc5972baa0a3c4d7d5c0c93b9572b49c77d7c38c24"
+      },
+      "blob_id": "821b80c3365f3a254440db23381641ee72081b90",
+      "classification": "relevant",
+      "reason": "executeToStringList/toStringList（第 93–140 行）是实际 JDBC 取数，空数组经 getObject→原始 List 序列化后进入比较。"
+    }
+  ],
+  "written_execution_and_comparison_mechanism": {
+    "conclusion": "supports",
+    "reason": "工具确实能经 JdbcUtils 用 JDBC 执行 SQL 并取回结果，能经 OutputUtils.checkOutput 以 CSV 字符串逐格比较折叠/非折叠两侧输出；Suite.testFoldConst 确为该套件调用 split_by_string 的执行入口。这些支持「可书写参数、可执行、可比较」。"
+  },
+  "defect_coverage": {
+    "conclusion": "insufficient",
+    "reason": "split_by_string 生产端（BE function_string.h 中空输入只写 offset 后 continue、不产生空元素）的准确源码与行号；该函数的重载 receiver 分辨率（常量分隔符 vs 逐行分隔符两条路径）；以及真正能断言 [''] 的 golden/期望（qt 风格 .out 或 assertEquals 断言）。由于 testFoldConst 是折叠/非折叠自比，当 BE 与 FE 折叠同错时会互相抵消，无法证明该缺陷已修复。综上：书面/执行机制支持，缺陷覆盖证据不足，不据此计作首轮命中。"
+  },
+  "runtime_Doris_executed": false,
+  "first_pass_backfilled": false,
+  "required_test_authority": false,
+  "qualification_scope": "written evidence and identified mechanism only; the returned trial was read-only"
+}

@@ -16,6 +16,11 @@ class FileRolesTest(unittest.TestCase):
                  'regression-test/suites/math/value.groovy': 'test',
                  'regression-test/data/math/value.out': 'test_golden',
                  'regression-test/framework/src/Suite.groovy': 'test_framework',
+                 'regression-test/java-udf-src/src/main/java/demo/MySum.java': 'test_framework',
+                 'regression-test/plugins/fixture.cpp': 'test_framework',
+                 'regression-test/tools/generate.py': 'test_framework',
+                 'engine/java-udf-src/src/main/java/demo/MySum.java': 'source',
+                 'src/regression-test/Fixture.java': 'source',
                  'pytest/lib/client.py': 'test_framework',
                  'src/latest/Value.java': 'source', 'tools/migrate.sql': 'source',
                  'src/pipeline.groovy': 'source', 'src/Contest.java': 'source'}

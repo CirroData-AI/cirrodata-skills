@@ -1,0 +1,131 @@
+{
+  "format": "f2-first-pass-feasibility/v1",
+  "base_commit": "d35a6ee0504698adc9b6799e2a6bda81bf396f4d",
+  "baseline_behavior_snapshot": "e1a638b3b5436dc24f3d3c44d0e277a0115f01a9",
+  "Doris_baseline": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "protocol_sha256": "2d124fae47e59a0a2e1a0d0ec1cb60a935c9d4ff974cd4498549c8587d0d6ba1",
+  "checks": {
+    "suite_larger_than_single_blob": true,
+    "helper_declaration_after_supported_prefix": true,
+    "suite_plus_full_helper_exceeds_total": true,
+    "three_blobs_exceed_total": true,
+    "discovered_test_has_explicit_deferred_request": true,
+    "metadata_only_test_rejected_by_existing_admission": true,
+    "observed_helper_calls_are_not_direct_qt_golden_links": true,
+    "existing_assertion_positive_control_retained": true
+  },
+  "feasible_under_unchanged_read_and_admission_contracts": false,
+  "decision": "stop_before_product_edits_no_behavior_candidate",
+  "cause": "already discovered; oversized first-pass test plus out-of-prefix non-qt helper, not missing name/priority",
+  "tree_metadata_command": [
+    "git",
+    "--no-replace-objects",
+    "-C",
+    "/Users/kingstar158/workspace/doris/v018-baselines/src-31",
+    "ls-tree",
+    "-l",
+    "-z",
+    "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "--",
+    "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+    "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+    "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy"
+  ],
+  "tree_metadata_sha256": "ea910524c3ebc735b391a583d4d92c5dc786e5bb8dc9b992791eaec1233366d8",
+  "blob_sizes": {
+    "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy": {
+      "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+      "size_bytes": 131392
+    },
+    "regression-test/framework/src/main/groovy/org/apache/doris/regression/util/OutputUtils.groovy": {
+      "blob_id": "d051a9dc654973ac4048778248aa25d7b8d26050",
+      "size_bytes": 15038
+    },
+    "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy": {
+      "blob_id": "148532db541dc5029843173e08e9b952d42d29c7",
+      "size_bytes": 134535
+    }
+  },
+  "suite_and_helper_full_bytes": 265927,
+  "suite_helper_comparator_full_bytes": 280965,
+  "single_blob_cap": 65536,
+  "source_cap": 262144,
+  "suite_excerpt": {
+    "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+    "blob_id": "148532db541dc5029843173e08e9b952d42d29c7",
+    "offset": 52815,
+    "line_start": 877,
+    "excerpt_sha256": "eaa138c41ee6627e0051d2aa268186a74b9046e88bbcfbc02443b67a2a5ea0c9"
+  },
+  "helper_excerpt": {
+    "path": "regression-test/framework/src/main/groovy/org/apache/doris/regression/suite/Suite.groovy",
+    "blob_id": "db312c159028d65a9f54e4aa4c18375feac77564",
+    "offset": 73639,
+    "line_start": 1789,
+    "excerpt_sha256": "f0f2474594b270c93b642fc2e6ae746883904eab4cf87083a8bbe25c33f2fb67"
+  },
+  "counterfactual_scope": "pure selection-policy check, not a new Doris prediction or scoring run",
+  "metadata_only_admission": {
+    "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+    "blob_id": "148532db541dc5029843173e08e9b952d42d29c7",
+    "status": "deferred_assertion_evidence_required",
+    "reasons": [
+      "no_source_symbol_assertion_or_bound_sql_golden"
+    ],
+    "source_symbol_assertions": [],
+    "static_sql_bindings": 0,
+    "defect_coverage": "unreviewed",
+    "required_test_authority": false
+  },
+  "helper_clue_count": 8,
+  "helper_qt_links": 0,
+  "direct_qt_queries": 0,
+  "preserved_baseline_score": {
+    "complete_responsibility_hit": false,
+    "source_responsibility_hit": true,
+    "necessary_test_evidence_hit": false,
+    "alternatives": [
+      {
+        "source_complete": true,
+        "necessary_test_evidence_complete": false,
+        "complete": false,
+        "necessary_source_paths": [
+          "be/src/vec/functions/function_string.h",
+          "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java"
+        ],
+        "necessary_test_paths": [
+          "regression-test/data/query_p0/sql_functions/string_functions/test_split_by_string.out",
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+          "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+        ],
+        "missing_source_paths": [],
+        "missing_test_evidence_paths": [
+          "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy"
+        ],
+        "necessary_path_recall": 0.8
+      }
+    ],
+    "ranked_groups": [
+      "be/src/vec/functions",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable",
+      "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar"
+    ],
+    "necessary_path_recall": 0.8,
+    "unrelated_files": 2,
+    "context_files": 6,
+    "assertion_coverage": "not_evaluated",
+    "required_test_authority": false,
+    "runtime_verified": false
+  },
+  "first_pass_score_backfilled": false,
+  "source_body_completion": false,
+  "assertion_coverage": "unreviewed",
+  "required_test_authority": false,
+  "runtime_verified": false,
+  "new_Doris_source_bytes": 0,
+  "new_predictions": 0,
+  "new_behavior_snapshots": 0,
+  "product_files_unchanged": true,
+  "release_ready": false,
+  "finished_utc": "2026-11-17T11:04:27.500603+00:00"
+}

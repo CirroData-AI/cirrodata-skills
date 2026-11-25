@@ -1,0 +1,88 @@
+{
+  "format": "p2-catalog-efficiency-protocol/v1",
+  "base_commit": "ab54e1699a21b9176ff68045c087b6a7db131fa9",
+  "locked_utc": "2026-11-17T12:33:04.644768+00:00",
+  "active_hour_limit": 8,
+  "max_behavior_snapshots": 2,
+  "master_scope": {
+    "path": "evaluation/improvement-20261117/scope.json",
+    "sha256": "c179398907c1a4d20a908879b1c863a3cfb1efe8ff4fea934b7f41ff5a1d2f0a"
+  },
+  "bindings": [
+    {
+      "path": "evaluation/f1-cross-file-20261117/comparison.json",
+      "sha256": "9b60fe922452ed45d4b6d5e1c81b12e393ef9260f0c0f0dad277db80c7380dcb"
+    },
+    {
+      "path": "evaluation/f1-cross-file-20261117/candidate.json",
+      "sha256": "a26c590d7efb04e79033f457f4cf34e41ac9f3bf9fb9ac1826b3d332a4040c87"
+    },
+    {
+      "path": "evaluation/release-gap-20261116/input-lock.json",
+      "sha256": "d0bd8353c8e087c82b2918c2ab25caf2146b500e07341249a8c4a53d632b1869"
+    },
+    {
+      "path": "evaluation/h1-unbound-helper-20261117/followup_operator.py",
+      "sha256": "19e62e2f6fdb07180106ef9d99f390eeca6740021348930a752a794b878f96f3"
+    }
+  ],
+  "objective": {
+    "serialized_catalog_bytes_reduction_min_fraction": 0.25,
+    "all20_total_report_bytes_must_not_increase": true,
+    "same_decoded_catalog_candidates_and_truncation_all20": true,
+    "same_first_pass_file_blob_order_assertions_hypotheses_and_physical_costs_all20": true,
+    "same_followup_tool_reachability_and_within_arm_identity_resume": true
+  },
+  "first_pass": {
+    "fixed_attempts": 20,
+    "retained_complete_hits_min": 8,
+    "max_files": 11,
+    "max_terms": 12,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144,
+    "noise_baseline": {
+      "known_unrelated": 32,
+      "unknown": 4,
+      "context_count": 84
+    },
+    "noise_upper_cap": [
+      36,
+      84
+    ],
+    "paired_unknowns": "consistent truth for each case/path/blob across arms; worst-case delta <=0"
+  },
+  "design": [
+    "encode unbound filenames as path strings; derive existing filename stem and null blob on decode; retain old bound records and legacy reader compatibility",
+    "keep legacy logical-record admission costs for identical truncation/candidate sets, report actual encoded retention separately",
+    "build lookup indexes once per feedback call from verified report metadata; no index/source IO or persistent cross-run cache",
+    "bind decoding module changes into action producer; preserve generated/bound selection identities within each run"
+  ],
+  "followup": {
+    "case_id": "issue-64803-string-split-return",
+    "operator": "same frozen H1 deterministic operator",
+    "max_attempts": 6,
+    "max_helper_or_callee_reads": 2,
+    "max_blob_bytes": 1048576,
+    "max_round_source_plus_cache_bytes": 4194304,
+    "max_cumulative_git_bytes": 16777216,
+    "max_fragment_bytes": 16384,
+    "manual_paths": false,
+    "scoring": "tool reachability only, not first-pass9/9 or independent coverage"
+  },
+  "stop_conditions": [
+    "stop if a decoded candidate, ambiguity, truncation, identity binding or old hit is lost",
+    "stop if any physical budget or source cost increases, or noise cannot be proved non-increasing",
+    "first frozen snapshot must meet output objective and reachability; otherwise stop, except second snapshot for a demonstrated contract defect while retaining the measured gain",
+    "stop at target, two snapshots or eight hours; no automatic scope expansion"
+  ],
+  "new_real_cases": 0,
+  "Doris_runtime": false,
+  "private_labels_read": false,
+  "index_rebuilds": 0,
+  "repeat_R3": false,
+  "thresholds_changed": false,
+  "VERSION_changed": false,
+  "independent_evidence_blocks_development": false,
+  "release_ready": false
+}

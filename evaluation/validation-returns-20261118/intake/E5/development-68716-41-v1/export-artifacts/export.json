@@ -1,0 +1,1856 @@
+{
+  "format": "independent-local-use-result/v1",
+  "candidate_commit": "d20e7c7b38d48bd4ff72fce47faa269d85c2be87",
+  "case_id": "development-68716-41-v1",
+  "operator_declaration": {
+    "name": "gaotianpeng",
+    "source": "explicit_human_response",
+    "participated_in_rule_changes": false,
+    "participated_in_case_localization": false,
+    "materials_already_seen": [
+      "packet README and E5/E3-E4/parallel review task descriptions",
+      "three frozen E5 input files (historical-auth-61631-v1, development-68716-41-v1, development-69490-41-v1)"
+    ],
+    "declared_at_utc": "2026-11-18T03:28:20Z"
+  },
+  "reflection": {
+    "operator": "gaotianpeng",
+    "conclusion": "insufficient",
+    "supported": "One bounded read surfaced HashDistributionInfo.java, which is irrelevant to the substring_index constant-folding vs BE divergence. The tool's proposal engine selected an unrelated distribution-metadata class as a candidate owner.",
+    "counterevidence": "HashDistributionInfo only models distribution columns/type checks; it has no substring_index, constant folding, or string-split logic, so it cannot own the reported wrong-result divergence.",
+    "competing_explanations": "The divergence likely sits in the FE fold-constant path versus BE substring_index execution (function_cast / string functions); not reachable from the surfaced candidate within the read budget.",
+    "stop_reason": "Stopped after one fragment read because the surfaced candidate was irrelevant and no substring_index-relevant proposal appeared among the remaining generated questions.",
+    "human_minutes": 12,
+    "manual_interventions": [
+      "selected proposal 42202e13 (input-to-output responsibility) explicitly",
+      "wrote one caller assessment"
+    ],
+    "usefulness": "not_useful",
+    "finished_at_utc": "2026-11-18T04:00:00Z"
+  },
+  "source_report_sha256": "5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6",
+  "packet_sha256": "10a8c5c310bee4a555fc9614fb8613927bb72a0c1b90cbf6f50ade0da5829955",
+  "wheel_sha256": "5b414c444628c1c7a4ab90f10d1534a74e1862b2c2582c31a0d7b38f1a6e62d4",
+  "commands": [
+    {
+      "sequence": 1,
+      "parent_sha256": null,
+      "operation": "install",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/bin/python",
+        "-m",
+        "pip",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "--target",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/packet/E5-trial/cirrodata_skills-0.17.0-py3-none-any.whl"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 0.8530299169942737,
+      "finished_utc": "2026-11-18T03:49:21.728988+00:00",
+      "stdout": {
+        "path": "commands/0001.stdout",
+        "sha256": "228f4e1a2559229a5e55b06b587ec5c490f8eb55bc17f97d1586418f4add92c6"
+      },
+      "stderr": {
+        "path": "commands/0001.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 2,
+      "parent_sha256": "c2095e73672c2ea1ca9f8d72349fb6844b8404385c63fd18a9cebc41c75958dd",
+      "operation": "installed-root",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "root",
+        "--json"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 2.0711005420889705,
+      "finished_utc": "2026-11-18T03:49:23.862729+00:00",
+      "stdout": {
+        "path": "commands/0002.stdout",
+        "sha256": "ed0827c2b0d1f7bfe41341c6a7dac437148a3abc77a10a607df1be1c596aeee3"
+      },
+      "stderr": {
+        "path": "commands/0002.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 3,
+      "parent_sha256": "f8a3ac65ad47cd22125397ad70c0b30246ef9215f993dfe9b84e35b8ce198084",
+      "operation": "bootstrap",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "bootstrap",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--repo",
+        "/Users/kingstar158/workspace/doris/v018-baselines/src-41",
+        "--base-ref",
+        "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "--query",
+        "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution.",
+        "--evidence",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/development-68716-41-v1.yaml"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 0.5239068341907114,
+      "finished_utc": "2026-11-18T03:49:24.387173+00:00",
+      "stdout": {
+        "path": "commands/0003.stdout",
+        "sha256": "d2847ced59ced11e48a016b514baeda2893ae9f5e060324e57929c386155f635"
+      },
+      "stderr": {
+        "path": "commands/0003.stderr",
+        "sha256": "a4dcf7c211c4a7b7f52e26a194e153d050f2774a517033f703958a20224d0497"
+      }
+    },
+    {
+      "sequence": 4,
+      "parent_sha256": "9228fc3e2c3a5f55c01955876e152edc85db7d5aa2c7b0a2e21fa8bfab8ddf62",
+      "operation": "initial-investigation",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "replay",
+        "investigate-v2",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--index-dir",
+        "/private/tmp/cirrodata-bounded-20261115/index-branch-4.1"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 14.1664538749028,
+      "finished_utc": "2026-11-18T03:49:38.554160+00:00",
+      "stdout": {
+        "path": "commands/0004.stdout",
+        "sha256": "5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6"
+      },
+      "stderr": {
+        "path": "commands/0004.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 5,
+      "parent_sha256": "173f21f7eeb4f80608e5391a46552fa0d339042cca3741be8dad20aed92e7997",
+      "operation": "status",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "replay",
+        "investigation-status",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--source-report",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json",
+        "--source-sha256",
+        "5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 4.577547667082399,
+      "finished_utc": "2026-11-18T03:49:47.602135+00:00",
+      "stdout": {
+        "path": "commands/0005.stdout",
+        "sha256": "072cfb81c350dfb132eb8945f44d074c2f224711f8f6c26e6c7512faa98a1f93"
+      },
+      "stderr": {
+        "path": "commands/0005.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 6,
+      "parent_sha256": "d4ef6e82110bdd856db2a71881d026772cbbcb7eda93934baab380337216b69f",
+      "operation": "prepare",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "replay",
+        "investigation-proposal",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--source-report",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json",
+        "--source-sha256",
+        "5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6",
+        "--proposal-id",
+        "42202e13526e96ada043dc1cb59cda10c87506bee175b46f2fbdd8175af9c221"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 1.3709120410494506,
+      "finished_utc": "2026-11-18T03:49:52.969384+00:00",
+      "stdout": {
+        "path": "commands/0006.stdout",
+        "sha256": "cfdb6b8aa7feb48e3c52acd0ce11094f00602c91cf64591a53ca0d1f7d94b66f"
+      },
+      "stderr": {
+        "path": "commands/0006.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 7,
+      "parent_sha256": "760e6f96e29b01a0f92bca0635040c24d78e61c3346cf615741e0058540ec897",
+      "operation": "action",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "replay",
+        "investigation-action",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--request",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/investigation-proposals/42202e13526e96ada043dc1cb59cda10c87506bee175b46f2fbdd8175af9c221/action.json"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 1.2198561250697821,
+      "finished_utc": "2026-11-18T03:50:03.650727+00:00",
+      "stdout": {
+        "path": "commands/0007.stdout",
+        "sha256": "a7787c9bb4b940024ab8e987cbc2e5aaf9638631e0698a2a02912aa77f715a7b"
+      },
+      "stderr": {
+        "path": "commands/0007.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 8,
+      "parent_sha256": "4eb7ce38f593b102410e04b9c3387601a9d6c352b97f957ca0d77296b2f803a4",
+      "operation": "read",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "replay",
+        "inspect-fragments",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--request",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/investigation-proposals/42202e13526e96ada043dc1cb59cda10c87506bee175b46f2fbdd8175af9c221/fragments.json"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 0.7328829588368535,
+      "finished_utc": "2026-11-18T03:50:09.340390+00:00",
+      "stdout": {
+        "path": "commands/0008.stdout",
+        "sha256": "e6294330dc73339cd628d078aa268552576982c065a2958a655443a825fcc222"
+      },
+      "stderr": {
+        "path": "commands/0008.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 9,
+      "parent_sha256": "7ba7b8ded7bb94eeab0e71a046be0d7e88f701e546ac163b9c216d5c19d1b49b",
+      "operation": "action",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "replay",
+        "investigation-action",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--request",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/assessment-1.json",
+        "--parent-sha256",
+        "3b4072b1d3c294169083b13ea37e9f2d95234444e16dc044aee34af01ad7ca04"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 1.1682499581947923,
+      "finished_utc": "2026-11-18T03:50:32.794042+00:00",
+      "stdout": {
+        "path": "commands/0009.stdout",
+        "sha256": "c5db0f25218f5909706952d02d5b3239ed94481621be6166245d8badab63d1aa"
+      },
+      "stderr": {
+        "path": "commands/0009.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "sequence": 10,
+      "parent_sha256": "77ad7d38a8360d0f700d0af680e9924d2cb9cbcb7946f482fa896bc3c9f7e17d",
+      "operation": "status",
+      "command": [
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/target/bin/cirrodata-skills",
+        "replay",
+        "investigation-status",
+        "--workspace",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace",
+        "--run-id",
+        "development-68716-41-v1",
+        "--source-report",
+        "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json",
+        "--source-sha256",
+        "5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6"
+      ],
+      "cwd": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1",
+      "returncode": 0,
+      "elapsed_seconds": 4.580857208929956,
+      "finished_utc": "2026-11-18T03:50:48.916402+00:00",
+      "stdout": {
+        "path": "commands/0010.stdout",
+        "sha256": "a526598d9128061fe6f0669b2d83b62f24d0c1e4469f28f7d962bd9bc8ca7be1"
+      },
+      "stderr": {
+        "path": "commands/0010.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "final_status": {
+    "run_id": "development-68716-41-v1",
+    "parent_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+    "records": 2,
+    "history_counts": {
+      "awaiting_fragments": 1,
+      "assessed_unreviewed": 1,
+      "terminated_blocked": 0
+    },
+    "state": "assessed_unreviewed",
+    "pending": null,
+    "last_resolution": {
+      "outcome": "refutes",
+      "observation": "The selected 'input-to-output responsibility' proposal resolved to HashDistributionInfo.java, which is hash-distribution DDL metadata and has nothing to do with substring_index constant folding vs BE execution. The tool surfaced an irrelevant candidate for this wrong-result bug, so this hypothesis is not the owner of the substring_index behavior.",
+      "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+      "explanation_assessments": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "state": "contradicted_by_caller",
+          "reason": "HashDistributionInfo only models distribution columns and their type checks; no substring_index, no constant folding, no string-split path.",
+          "fragment_index": 0,
+          "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "state": "contradicted_by_caller",
+          "reason": "The declared target is a distribution-metadata class; it cannot own substring_index folding/execution divergence.",
+          "fragment_index": 0,
+          "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "state": "unknown",
+          "reason": "No substring_index runtime path appears; needs a read of the FE fold-constant and BE function_cast/substring paths to judge.",
+          "fragment_index": 0,
+          "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+        }
+      ]
+    },
+    "fragment_resume": {
+      "run_id": "development-68716-41-v1",
+      "status": "awaiting_explicit_fragment_request",
+      "completed_rounds": 1,
+      "parent_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+      "charged_read_bytes": 5998,
+      "unreported_read_bytes": 0,
+      "charged_cache_read_bytes": 0,
+      "remaining_read_bytes": 16771218,
+      "allowed_files": [],
+      "required_tests": [],
+      "automatic_mutation_authorized": false,
+      "next_action": "select_bounded_request_and_pass_exact_parent_hash",
+      "pending_publications": 0
+    },
+    "allowed_files": [],
+    "automatic_mutation_authorized": false,
+    "hypothesis_feedback": {
+      "source_report_sha256": "5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6",
+      "action_parent_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+      "source_binding": {
+        "run_id": "development-68716-41-v1",
+        "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "input_sha256": "2de9d109f9537d1b56d12f9f15a47e19faab14aee8273444774858c1fc06d365"
+      },
+      "fragment_parent_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+      "hypotheses": [
+        {
+          "hypothesis_id": "c6a6795ea4a46589",
+          "evidence_sha256": "c00defcc86d31f34c8f8a175845e052a63a2d1b960e08701ea047655f2b1e681",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "2a3ec5d746d72d22",
+          "evidence_sha256": "444e947a03b34ec9d1cef05aac938de2718e9f17e28c59640e633329f05c99b8",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "cf2e0edbf0875e8b",
+          "evidence_sha256": "6b4023928bdc0821642c2f1da60a29ff10f57375abff43fc6f50b0cc5557001f",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "ddaa058cd35d531e",
+          "evidence_sha256": "c4e67eae53e00d7bdef5dd4ccc6aba0d9b486ca3fb26ca13c2cb247a2cb909d4",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "dff916c2fd530b60",
+          "evidence_sha256": "0b1c872f813f6e14572b66cd4bf03e3e3362b1f0129f610de9efecf4c08ea3b4",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "43c04e61cf22af3e",
+          "evidence_sha256": "3057d31352e516d2f9f460645ba27c3e17336eaedd0af9389e5d10d00c34460e",
+          "feedback_state": "refutation_requires_review",
+          "counts": {
+            "supports": 0,
+            "refutes": 1,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [
+            {
+              "sequence": 2,
+              "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+              "outcome": "refutes",
+              "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+              "observation": "The selected 'input-to-output responsibility' proposal resolved to HashDistributionInfo.java, which is hash-distribution DDL metadata and has nothing to do with substring_index constant folding vs BE execution. The tool surfaced an irrelevant candidate for this wrong-result bug, so this hypothesis is not the owner of the substring_index behavior.",
+              "selected_proposal_id": "42202e13526e96ada043dc1cb59cda10c87506bee175b46f2fbdd8175af9c221",
+              "planned_action_sha256": "3b4072b1d3c294169083b13ea37e9f2d95234444e16dc044aee34af01ad7ca04",
+              "fragment_request_sha256": "c476e0235b0d9dc593dc76b9048e3ecb2aed89f6b1c3d0ea66f863a18599e2b7",
+              "explanation_assessments": [
+                {
+                  "explanation_id": "entry_or_guard_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "HashDistributionInfo only models distribution columns and their type checks; no substring_index, no constant folding, no string-split path.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                },
+                {
+                  "explanation_id": "declared_target_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "The declared target is a distribution-metadata class; it cannot own substring_index folding/execution divergence.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                },
+                {
+                  "explanation_id": "different_runtime_path_or_missing_contract",
+                  "state": "unknown",
+                  "reason": "No substring_index runtime path appears; needs a read of the FE fold-constant and BE function_cast/substring paths to judge.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "termination_reason": null,
+              "caller_disposition": null
+            }
+          ],
+          "next_check": "inspect_competing_or_delegated_responsibility",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [
+                {
+                  "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+                  "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+                  "explanation_id": "entry_or_guard_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "HashDistributionInfo only models distribution columns and their type checks; no substring_index, no constant folding, no string-split path.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "status": "caller_assessment_requires_review",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [
+                {
+                  "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+                  "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+                  "explanation_id": "declared_target_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "The declared target is a distribution-metadata class; it cannot own substring_index folding/execution divergence.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "status": "caller_assessment_requires_review",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [
+                {
+                  "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+                  "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+                  "explanation_id": "different_runtime_path_or_missing_contract",
+                  "state": "unknown",
+                  "reason": "No substring_index runtime path appears; needs a read of the FE fold-constant and BE function_cast/substring paths to judge.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "status": "caller_assessment_requires_review",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "evidence_sha256": "7b6c11735ac24ff1b71dcc5ff5ef98480e45f5ca25a8b3d870be9bf699a0e8af",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "6f9e902e0c76af1c",
+          "evidence_sha256": "f3ffe43615f986087fcd033ffa1052e5d38b51fef6281c90d6f4687ae235dd7b",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        }
+      ],
+      "excluded_resolutions": [],
+      "next_questions": [
+        {
+          "proposal_id": "21ae4db36cdccee063f28f98a70fc93d526d4c6ecdab90b55ea7df738d57b626",
+          "hypothesis_id": "cf2e0edbf0875e8b",
+          "reason": "uninspected_existing_question"
+        },
+        {
+          "proposal_id": "28d1a5a1f17f252c1e8c494ad1d0b6df72d0a09245e157cd81e29221418ef7fd",
+          "hypothesis_id": "6f9e902e0c76af1c",
+          "reason": "uninspected_existing_question"
+        },
+        {
+          "proposal_id": "384b6d0210617e37454b560703fcf89c72b0116bb116fd4895354f189a72882b",
+          "hypothesis_id": "2a3ec5d746d72d22",
+          "reason": "uninspected_existing_question"
+        },
+        {
+          "proposal_id": "3b7a7f3b02b6a200b550f7eac3bf18d44246d632de9d8ef5ae1d722f63135c47",
+          "hypothesis_id": "ddaa058cd35d531e",
+          "reason": "uninspected_existing_question"
+        },
+        {
+          "proposal_id": "48cffb3954a973b025a70ebfd1636a8506c33f2d37a628e5be0eb5720f1dfbf7",
+          "hypothesis_id": "c6a6795ea4a46589",
+          "reason": "uninspected_existing_question"
+        },
+        {
+          "proposal_id": "c83e1642986ec2b5c6d870a8de28970514855ae488f8e6bd839efd6ecbada793",
+          "hypothesis_id": "dff916c2fd530b60",
+          "reason": "uninspected_existing_question"
+        },
+        {
+          "proposal_id": "ca748ececed608b5ba377f13e64f9bac0597c6e913e58e9b7c9c250cdeba2c11",
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "reason": "uninspected_existing_question"
+        }
+      ],
+      "continuation_proposals": [],
+      "continuation_limit": 4,
+      "written_helper_reviews": [],
+      "helper_navigation_scope": "bound_declarations_and_indexed_groovy_filenames_not_receiver_resolution",
+      "helper_catalog_truncated": true,
+      "written_test_reviews": [],
+      "written_dependency_reviews": [],
+      "read_facts": [
+        {
+          "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+          "length": 4766,
+          "requested_length": 4766,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+          "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+          "offset": 1232,
+          "line_start": 35,
+          "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98",
+          "symbols": [
+            {
+              "term": "HashDistributionInfo",
+              "kind": "type_definition",
+              "line": 1,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "function_definition",
+              "line": 5,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "function_definition",
+              "line": 10,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "function_definition",
+              "line": 15,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "code_reference",
+              "line": 46,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "code_reference",
+              "line": 69,
+              "confidence": "lexical_only"
+            }
+          ]
+        }
+      ],
+      "source_context": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+          "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+          "blob_id": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+          "blob_id": "6fbc931341d5498fc054972292be3095e38d4b08",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+          "blob_id": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+          "blob_id": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+          "blob_id": "a727d4386f774ac30e72e2389fac5eb660d27373",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "blob_id": "6a08bfab63a5ab22d1849c57f8999850022eb1b8",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+          "blob_id": "5aa46f8a57b10a9f32a32fbc5323098e0e3b5d58",
+          "inspection_status": "deferred_budget"
+        },
+        {
+          "path": "be/src/exprs/function/function_string_search.cpp",
+          "blob_id": "a7e3fa0cbf3b977563a70c5fc262f3117944d7f8",
+          "inspection_status": "inspected_lexically"
+        }
+      ],
+      "next_requests": [
+        {
+          "hypothesis_id": "c6a6795ea4a46589",
+          "hypothesis_evidence_sha256": "c00defcc86d31f34c8f8a175845e052a63a2d1b960e08701ea047655f2b1e681",
+          "path": "regression-test/suites/function_p0/test_substring_index.groovy",
+          "blob_id": "cd094c396afb844a03e15cc95778f615de69b7b6",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/function_p0/test_substring_index.groovy",
+                "blob_id": "cd094c396afb844a03e15cc95778f615de69b7b6",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "expected_observations": [
+            "literal_query_or_call",
+            "helper_or_assertion",
+            "missing_context_or_counterevidence"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "inspect_deferred_test_candidate",
+          "deferred_test": {
+            "matched_call": "substring_index",
+            "body_inspected": false,
+            "locator_basis": "text_occurrence_including_sql_strings_not_code_anchor"
+          },
+          "id": "48cffb3954a973b025a70ebfd1636a8506c33f2d37a628e5be0eb5720f1dfbf7"
+        },
+        {
+          "hypothesis_id": "2a3ec5d746d72d22",
+          "hypothesis_evidence_sha256": "444e947a03b34ec9d1cef05aac938de2718e9f17e28c59640e633329f05c99b8",
+          "path": "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+          "blob_id": "cce6d4ac83e7b1024bff75edc49c14c26fb551fe",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+                "blob_id": "cce6d4ac83e7b1024bff75edc49c14c26fb551fe",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "expected_observations": [
+            "literal_query_or_call",
+            "helper_or_assertion",
+            "missing_context_or_counterevidence"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "inspect_deferred_test_candidate",
+          "deferred_test": {
+            "matched_call": "substring_index",
+            "body_inspected": false,
+            "locator_basis": "text_occurrence_including_sql_strings_not_code_anchor"
+          },
+          "id": "384b6d0210617e37454b560703fcf89c72b0116bb116fd4895354f189a72882b"
+        },
+        {
+          "hypothesis_id": "cf2e0edbf0875e8b",
+          "hypothesis_evidence_sha256": "6b4023928bdc0821642c2f1da60a29ff10f57375abff43fc6f50b0cc5557001f",
+          "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+          "blob_id": "6e68587f8fefc3695aa428421a5fee5877300bf0",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+                "blob_id": "6e68587f8fefc3695aa428421a5fee5877300bf0",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "expected_observations": [
+            "literal_query_or_call",
+            "helper_or_assertion",
+            "missing_context_or_counterevidence"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "inspect_deferred_test_candidate",
+          "deferred_test": {
+            "matched_call": "substring_index",
+            "body_inspected": false,
+            "locator_basis": "text_occurrence_including_sql_strings_not_code_anchor"
+          },
+          "id": "21ae4db36cdccee063f28f98a70fc93d526d4c6ecdab90b55ea7df738d57b626"
+        },
+        {
+          "hypothesis_id": "ddaa058cd35d531e",
+          "hypothesis_evidence_sha256": "c4e67eae53e00d7bdef5dd4ccc6aba0d9b486ca3fb26ca13c2cb247a2cb909d4",
+          "path": "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+          "blob_id": "ee0210ce02269535c8c1db6faa6f87cb1c5f83f7",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+                "blob_id": "ee0210ce02269535c8c1db6faa6f87cb1c5f83f7",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "expected_observations": [
+            "literal_query_or_call",
+            "helper_or_assertion",
+            "missing_context_or_counterevidence"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "inspect_deferred_test_candidate",
+          "deferred_test": {
+            "matched_call": "substring_index",
+            "body_inspected": false,
+            "locator_basis": "text_occurrence_including_sql_strings_not_code_anchor"
+          },
+          "id": "3b7a7f3b02b6a200b550f7eac3bf18d44246d632de9d8ef5ae1d722f63135c47"
+        },
+        {
+          "hypothesis_id": "dff916c2fd530b60",
+          "hypothesis_evidence_sha256": "0b1c872f813f6e14572b66cd4bf03e3e3362b1f0129f610de9efecf4c08ea3b4",
+          "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+          "blob_id": "0c4a444130581435f41ac29f09a6fc7268dc665f",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+                "blob_id": "0c4a444130581435f41ac29f09a6fc7268dc665f",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "expected_observations": [
+            "literal_query_or_call",
+            "helper_or_assertion",
+            "missing_context_or_counterevidence"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "question_kind": "inspect_deferred_test_candidate",
+          "deferred_test": {
+            "matched_call": "substring_index",
+            "body_inspected": false,
+            "locator_basis": "text_occurrence_including_sql_strings_not_code_anchor"
+          },
+          "id": "c83e1642986ec2b5c6d870a8de28970514855ae488f8e6bd839efd6ecbada793"
+        },
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "hypothesis_evidence_sha256": "7b6c11735ac24ff1b71dcc5ff5ef98480e45f5ca25a8b3d870be9bf699a0e8af",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+          "blob_id": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+                "offset": 1199,
+                "length": 1397,
+                "terms": [
+                  "DistributionDesc"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "ca748ececed608b5ba377f13e64f9bac0597c6e913e58e9b7c9c250cdeba2c11"
+        },
+        {
+          "hypothesis_id": "6f9e902e0c76af1c",
+          "hypothesis_evidence_sha256": "f3ffe43615f986087fcd033ffa1052e5d38b51fef6281c90d6f4687ae235dd7b",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+          "blob_id": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+                "offset": 1489,
+                "length": 5128,
+                "terms": [
+                  "DistributionDescriptor"
+                ]
+              }
+            ]
+          },
+          "automatic_execution": false,
+          "review_required": true,
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "expected_observations": [
+            "implementation_or_delegation",
+            "counterevidence_or_missing_context"
+          ],
+          "interpretation": "caller_assessment_required",
+          "root_cause_confirmed": false,
+          "id": "28d1a5a1f17f252c1e8c494ad1d0b6df72d0a09245e157cd81e29221418ef7fd"
+        }
+      ],
+      "selection_blocked": false,
+      "requires_new_bounded_question": false,
+      "interpretation": "caller_assessments_not_independent_labels",
+      "automatic_selection": false,
+      "allowed_files": [],
+      "required_tests": [],
+      "automatic_mutation_authorized": false
+    },
+    "investigation_summary": {
+      "schema_version": "cirrodata.investigation-summary/v1",
+      "state": "caller_refutation_requires_review",
+      "reason": "Caller refutation is not an automatic semantic rejection.",
+      "source_binding": {
+        "run_id": "development-68716-41-v1",
+        "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "input_sha256": "2de9d109f9537d1b56d12f9f15a47e19faab14aee8273444774858c1fc06d365"
+      },
+      "source_report_sha256": "5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6",
+      "source_context": [
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+          "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+          "blob_id": "83205deef2fdffb5a4a95d83ce5d8f5bf943bf19",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+          "blob_id": "6fbc931341d5498fc054972292be3095e38d4b08",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java",
+          "blob_id": "4ffc24fdb19a2c52f75156e4731f2f71cafb307e",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+          "blob_id": "35dbf8a8b34c5d704dfbeef2fdda8c8265e27453",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/hive/HMSExternalTable.java",
+          "blob_id": "a727d4386f774ac30e72e2389fac5eb660d27373",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/datasource/CatalogIf.java",
+          "blob_id": "6a08bfab63a5ab22d1849c57f8999850022eb1b8",
+          "inspection_status": "inspected_lexically"
+        },
+        {
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+          "blob_id": "5aa46f8a57b10a9f32a32fbc5323098e0e3b5d58",
+          "inspection_status": "deferred_budget"
+        },
+        {
+          "path": "be/src/exprs/function/function_string_search.cpp",
+          "blob_id": "a7e3fa0cbf3b977563a70c5fc262f3117944d7f8",
+          "inspection_status": "inspected_lexically"
+        }
+      ],
+      "read_facts": [
+        {
+          "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+          "length": 4766,
+          "requested_length": 4766,
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+          "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+          "offset": 1232,
+          "line_start": 35,
+          "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98",
+          "symbols": [
+            {
+              "term": "HashDistributionInfo",
+              "kind": "type_definition",
+              "line": 1,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "function_definition",
+              "line": 5,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "function_definition",
+              "line": 10,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "function_definition",
+              "line": 15,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "code_reference",
+              "line": 46,
+              "confidence": "lexical_only"
+            },
+            {
+              "term": "HashDistributionInfo",
+              "kind": "code_reference",
+              "line": 69,
+              "confidence": "lexical_only"
+            }
+          ]
+        }
+      ],
+      "fact_interpretation": "hash_bound_text_not_runtime_or_semantic_truth",
+      "caller_interpretations": [
+        {
+          "hypothesis_id": "c6a6795ea4a46589",
+          "evidence_sha256": "c00defcc86d31f34c8f8a175845e052a63a2d1b960e08701ea047655f2b1e681",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "2a3ec5d746d72d22",
+          "evidence_sha256": "444e947a03b34ec9d1cef05aac938de2718e9f17e28c59640e633329f05c99b8",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "cf2e0edbf0875e8b",
+          "evidence_sha256": "6b4023928bdc0821642c2f1da60a29ff10f57375abff43fc6f50b0cc5557001f",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "ddaa058cd35d531e",
+          "evidence_sha256": "c4e67eae53e00d7bdef5dd4ccc6aba0d9b486ca3fb26ca13c2cb247a2cb909d4",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "dff916c2fd530b60",
+          "evidence_sha256": "0b1c872f813f6e14572b66cd4bf03e3e3362b1f0129f610de9efecf4c08ea3b4",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "43c04e61cf22af3e",
+          "evidence_sha256": "3057d31352e516d2f9f460645ba27c3e17336eaedd0af9389e5d10d00c34460e",
+          "feedback_state": "refutation_requires_review",
+          "counts": {
+            "supports": 0,
+            "refutes": 1,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [
+            {
+              "sequence": 2,
+              "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+              "outcome": "refutes",
+              "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+              "observation": "The selected 'input-to-output responsibility' proposal resolved to HashDistributionInfo.java, which is hash-distribution DDL metadata and has nothing to do with substring_index constant folding vs BE execution. The tool surfaced an irrelevant candidate for this wrong-result bug, so this hypothesis is not the owner of the substring_index behavior.",
+              "selected_proposal_id": "42202e13526e96ada043dc1cb59cda10c87506bee175b46f2fbdd8175af9c221",
+              "planned_action_sha256": "3b4072b1d3c294169083b13ea37e9f2d95234444e16dc044aee34af01ad7ca04",
+              "fragment_request_sha256": "c476e0235b0d9dc593dc76b9048e3ecb2aed89f6b1c3d0ea66f863a18599e2b7",
+              "explanation_assessments": [
+                {
+                  "explanation_id": "entry_or_guard_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "HashDistributionInfo only models distribution columns and their type checks; no substring_index, no constant folding, no string-split path.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                },
+                {
+                  "explanation_id": "declared_target_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "The declared target is a distribution-metadata class; it cannot own substring_index folding/execution divergence.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                },
+                {
+                  "explanation_id": "different_runtime_path_or_missing_contract",
+                  "state": "unknown",
+                  "reason": "No substring_index runtime path appears; needs a read of the FE fold-constant and BE function_cast/substring paths to judge.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "termination_reason": null,
+              "caller_disposition": null
+            }
+          ],
+          "next_check": "inspect_competing_or_delegated_responsibility",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [
+                {
+                  "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+                  "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+                  "explanation_id": "entry_or_guard_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "HashDistributionInfo only models distribution columns and their type checks; no substring_index, no constant folding, no string-split path.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "status": "caller_assessment_requires_review",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [
+                {
+                  "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+                  "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+                  "explanation_id": "declared_target_owns_behavior",
+                  "state": "contradicted_by_caller",
+                  "reason": "The declared target is a distribution-metadata class; it cannot own substring_index folding/execution divergence.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "status": "caller_assessment_requires_review",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [
+                {
+                  "action_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+                  "fragment_report_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+                  "explanation_id": "different_runtime_path_or_missing_contract",
+                  "state": "unknown",
+                  "reason": "No substring_index runtime path appears; needs a read of the FE fold-constant and BE function_cast/substring paths to judge.",
+                  "fragment_index": 0,
+                  "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98"
+                }
+              ],
+              "status": "caller_assessment_requires_review",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "evidence_sha256": "7b6c11735ac24ff1b71dcc5ff5ef98480e45f5ca25a8b3d870be9bf699a0e8af",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        },
+        {
+          "hypothesis_id": "6f9e902e0c76af1c",
+          "evidence_sha256": "f3ffe43615f986087fcd033ffa1052e5d38b51fef6281c90d6f4687ae235dd7b",
+          "feedback_state": "not_investigated",
+          "counts": {
+            "supports": 0,
+            "refutes": 0,
+            "inconclusive": 0,
+            "terminated_blocked": 0
+          },
+          "events": [],
+          "next_check": "inspect_existing_bounded_question",
+          "explanations": [
+            {
+              "explanation_id": "entry_or_guard_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "declared_target_owns_behavior",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            },
+            {
+              "explanation_id": "different_runtime_path_or_missing_contract",
+              "history": [],
+              "status": "not_assessed",
+              "automatic_rejection": false,
+              "independent_review": false
+            }
+          ],
+          "root_cause_confirmed": false,
+          "independent_review": false
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "initial_body_not_read",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/OlapTable.java",
+          "blob_id": "5aa46f8a57b10a9f32a32fbc5323098e0e3b5d58",
+          "next_proposal_ids": [],
+          "reason": "deferred_budget",
+          "stop_reason": "No exact generated request remains; stop this direction pending a bounded source address."
+        }
+      ],
+      "next_requests": [
+        {
+          "proposal_id": "48cffb3954a973b025a70ebfd1636a8506c33f2d37a628e5be0eb5720f1dfbf7",
+          "hypothesis_id": "c6a6795ea4a46589",
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/function_p0/test_substring_index.groovy",
+                "blob_id": "cd094c396afb844a03e15cc95778f615de69b7b6",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "requires_tree_binding": false,
+          "prepare_command": "cirrodata-skills replay investigation-proposal --workspace /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace --run-id development-68716-41-v1 --source-report /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json --source-sha256 5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6 --proposal-id 48cffb3954a973b025a70ebfd1636a8506c33f2d37a628e5be0eb5720f1dfbf7",
+          "automatic_execution": false
+        },
+        {
+          "proposal_id": "384b6d0210617e37454b560703fcf89c72b0116bb116fd4895354f189a72882b",
+          "hypothesis_id": "2a3ec5d746d72d22",
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/nereids_function_p0/scalar_function/S.groovy",
+                "blob_id": "cce6d4ac83e7b1024bff75edc49c14c26fb551fe",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "requires_tree_binding": false,
+          "prepare_command": "cirrodata-skills replay investigation-proposal --workspace /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace --run-id development-68716-41-v1 --source-report /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json --source-sha256 5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6 --proposal-id 384b6d0210617e37454b560703fcf89c72b0116bb116fd4895354f189a72882b",
+          "automatic_execution": false
+        },
+        {
+          "proposal_id": "21ae4db36cdccee063f28f98a70fc93d526d4c6ecdab90b55ea7df738d57b626",
+          "hypothesis_id": "cf2e0edbf0875e8b",
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+                "blob_id": "6e68587f8fefc3695aa428421a5fee5877300bf0",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "requires_tree_binding": false,
+          "prepare_command": "cirrodata-skills replay investigation-proposal --workspace /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace --run-id development-68716-41-v1 --source-report /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json --source-sha256 5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6 --proposal-id 21ae4db36cdccee063f28f98a70fc93d526d4c6ecdab90b55ea7df738d57b626",
+          "automatic_execution": false
+        },
+        {
+          "proposal_id": "3b7a7f3b02b6a200b550f7eac3bf18d44246d632de9d8ef5ae1d722f63135c47",
+          "hypothesis_id": "ddaa058cd35d531e",
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/nereids_p0/sql_functions/string_functions/test_string_function.groovy",
+                "blob_id": "ee0210ce02269535c8c1db6faa6f87cb1c5f83f7",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "requires_tree_binding": false,
+          "prepare_command": "cirrodata-skills replay investigation-proposal --workspace /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace --run-id development-68716-41-v1 --source-report /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json --source-sha256 5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6 --proposal-id 3b7a7f3b02b6a200b550f7eac3bf18d44246d632de9d8ef5ae1d722f63135c47",
+          "automatic_execution": false
+        },
+        {
+          "proposal_id": "c83e1642986ec2b5c6d870a8de28970514855ae488f8e6bd839efd6ecbada793",
+          "hypothesis_id": "dff916c2fd530b60",
+          "purpose": "Inspect the deferred test at its first matching text occurrence, including literal SQL. Check the actual invocation, helper and assertion; a lexical match does not prove coverage. Keep missing declarations, overloads and truncated bodies explicit.",
+          "fragment_request": {
+            "schema_version": "cirrodata.fragment-request/v3",
+            "fragments": [
+              {
+                "path": "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+                "blob_id": "0c4a444130581435f41ac29f09a6fc7268dc665f",
+                "match_term": "substring_index",
+                "occurrence": 1,
+                "length": 16384,
+                "terms": [
+                  "substring_index"
+                ]
+              }
+            ]
+          },
+          "requires_tree_binding": false,
+          "prepare_command": "cirrodata-skills replay investigation-proposal --workspace /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace --run-id development-68716-41-v1 --source-report /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json --source-sha256 5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6 --proposal-id c83e1642986ec2b5c6d870a8de28970514855ae488f8e6bd839efd6ecbada793",
+          "automatic_execution": false
+        },
+        {
+          "proposal_id": "ca748ececed608b5ba377f13e64f9bac0597c6e913e58e9b7c9c250cdeba2c11",
+          "hypothesis_id": "1eb46dcd4c50dc9d",
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+                "offset": 1199,
+                "length": 1397,
+                "terms": [
+                  "DistributionDesc"
+                ]
+              }
+            ]
+          },
+          "requires_tree_binding": false,
+          "prepare_command": "cirrodata-skills replay investigation-proposal --workspace /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace --run-id development-68716-41-v1 --source-report /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json --source-sha256 5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6 --proposal-id ca748ececed608b5ba377f13e64f9bac0597c6e913e58e9b7c9c250cdeba2c11",
+          "automatic_execution": false
+        },
+        {
+          "proposal_id": "28d1a5a1f17f252c1e8c494ad1d0b6df72d0a09245e157cd81e29221418ef7fd",
+          "hypothesis_id": "6f9e902e0c76af1c",
+          "purpose": "Check input-to-output responsibility in this body; seek guards, delegation, or competing owners that would refute this hypothesis.",
+          "fragment_request": {
+            "fragments": [
+              {
+                "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DistributionDescriptor.java",
+                "offset": 1489,
+                "length": 5128,
+                "terms": [
+                  "DistributionDescriptor"
+                ]
+              }
+            ]
+          },
+          "requires_tree_binding": false,
+          "prepare_command": "cirrodata-skills replay investigation-proposal --workspace /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace --run-id development-68716-41-v1 --source-report /Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/inputs/development-68716-41-v1/source-report.json --source-sha256 5e421283a3a018fd01e76d368fb5caef3456103285bdb90c697c591edfd31cc6 --proposal-id 28d1a5a1f17f252c1e8c494ad1d0b6df72d0a09245e157cd81e29221418ef7fd",
+          "automatic_execution": false
+        }
+      ],
+      "stop_reason": null,
+      "cost": {
+        "completed_rounds": 1,
+        "charged_read_bytes": 5998,
+        "charged_cache_read_bytes": 0,
+        "unreported_read_bytes": 0,
+        "remaining_read_bytes": 16771218
+      },
+      "read_only": true,
+      "independent_review": false,
+      "root_cause_confirmed": false,
+      "allowed_files": [],
+      "required_tests": [],
+      "automatic_mutation_authorized": false
+    },
+    "next_step": {
+      "read_only": true,
+      "automatic_execution": false,
+      "action_parent_sha256": "6b236c396d7bbfb5b16a3ad5ca787e44c5896b14fb569ef13fa225ab46f03368",
+      "fragment_parent_sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+      "command": "",
+      "required_tests": [],
+      "allowed_files": [],
+      "step": "review_hypothesis_feedback",
+      "requires_caller_input": true,
+      "reason": "Review caller assessments and fragment-grounded continuation proposals, then explicitly choose a question; no root cause is approved."
+    }
+  },
+  "costs": {
+    "initial_git_bytes": 261642,
+    "initial_index_metadata_bytes": 63652246,
+    "fragment_git_bytes": 5998,
+    "fragment_cache_bytes": 0,
+    "fragment_unreported_read_bytes": 0,
+    "returned_excerpt_bytes": 4766,
+    "fragment_attempts_including_failed": 1,
+    "cli_stdout_bytes": 428066,
+    "human_minutes": 12,
+    "unmeasured": [
+      "full binding/hash verification filesystem IO",
+      "unreported human activity"
+    ]
+  },
+  "identity_basis": "explicit human declaration, not cryptographic identity verification",
+  "human_stop_limit_exceeded": false,
+  "first_pass_backfilled": false,
+  "runtime_Doris": false,
+  "formal_quality_approved": false,
+  "release_ready": false
+}

@@ -1,0 +1,52 @@
+{
+  "format": "independent-use-intake/v1",
+  "status": "actual_use_export_validated_pending_usefulness_review",
+  "packet": {
+    "path": "evaluation/validation-execution-20261118-v1/packet/E5-trial/packet.json",
+    "sha256": "10a8c5c310bee4a555fc9614fb8613927bb72a0c1b90cbf6f50ade0da5829955"
+  },
+  "candidate_commit": "d20e7c7b38d48bd4ff72fce47faa269d85c2be87",
+  "case_id": "development-69490-41-v1",
+  "operator": "gaotianpeng",
+  "reflection": {
+    "operator": "gaotianpeng",
+    "conclusion": "insufficient",
+    "supported": "One bounded read surfaced be/src/exprs/function/array/function_array_apply.cpp, unrelated to the correlated EXISTS/IN subquery LIMIT/OFFSET semantics. The tool's proposal engine selected an irrelevant BE array function as a candidate owner.",
+    "counterevidence": "function_array_apply.cpp implements array-lambda apply; it has no correlated-subquery limit/offset/order-by row semantics, so it cannot own the reported wrong-result behavior.",
+    "competing_explanations": "The bug likely lives in the Nereids correlated-subquery rewrite or its LIMIT/OFFSET handling; not reachable from the surfaced candidate within the read budget.",
+    "stop_reason": "Stopped after one fragment read; surfaced candidate was irrelevant and no subquery-limit-relevant proposal appeared among the remaining generated questions.",
+    "human_minutes": 12,
+    "manual_interventions": [
+      "selected proposal 08e9ed70 (input-to-output responsibility) explicitly",
+      "wrote one caller assessment"
+    ],
+    "usefulness": "not_useful",
+    "finished_at_utc": "2026-11-18T04:15:00Z"
+  },
+  "costs": {
+    "initial_git_bytes": 261947,
+    "initial_index_metadata_bytes": 63652246,
+    "fragment_git_bytes": 10040,
+    "fragment_cache_bytes": 0,
+    "fragment_unreported_read_bytes": 0,
+    "returned_excerpt_bytes": 4808,
+    "fragment_attempts_including_failed": 1,
+    "cli_stdout_bytes": 357495,
+    "human_minutes": 12,
+    "unmeasured": [
+      "full binding/hash verification filesystem IO",
+      "unreported human activity"
+    ]
+  },
+  "identity_basis": "explicit human declaration, not cryptographic identity verification",
+  "formal_quality_approved": false,
+  "required_test_authority": false,
+  "release_ready": false,
+  "export": {
+    "path": "evaluation/validation-returns-20261118/intake/E5/development-69490-41-v1/export-artifacts/export.json",
+    "sha256": "52bafc2980a47b36fe7d7c57f8e2edc09446005aa4e24f8717efb0cb3eb5039b"
+  },
+  "completed_reads": 1,
+  "failed_read_attempts": 0,
+  "failed_commands": []
+}

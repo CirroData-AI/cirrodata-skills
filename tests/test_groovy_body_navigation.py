@@ -1,8 +1,22 @@
+import hashlib
 import unittest
 from cirrodata_skills.groovy_body_navigation import declaration_facts
 
 
 class GroovyBodyNavigationTest(unittest.TestCase):
+    def test_body_calls_do_not_replace_declaration_signature_and_destructuring_is_not_a_call(self):
+        text = '''void compare(String query) {
+ def (actual, metadata) = rows
+ def result = runner.execute(query)
+ result.iterator().hasNext()
+}'''
+        value = declaration_facts(text, 'compare', 1)
+        self.assertEqual(hashlib.sha256(b'void compare(String query) ').hexdigest(), value['signature_sha256'])
+        self.assertEqual('query', value['formal_parameters'][0]['name'])
+        self.assertEqual('String', value['formal_parameters'][0]['written_type'])
+        self.assertNotIn('def', [r['symbol'] for r in value['calls']])
+        self.assertIn('runner.execute', [r['written_name'] for r in value['calls']])
+
     def test_generic_comparator_retains_callback_and_metadata_branch_without_flow_claim(self):
         text = '''static <T1,T2> String compare(Iterator<T1> expected, Iterator<T2> actual, Object meta) {
  if (meta != null) { return checkCell(expected.next(), actual.next()) }

@@ -1,0 +1,112 @@
+======================================================================
+ERROR: test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads (tests.test_unbound_helper_navigation.UnboundHelperNavigationTest.test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 88, in test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads
+    read=inspect_next(workspace,'business',Path(selected['fragment_request']),parent_sha256=feedback['fragment_parent_sha256'])
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_session.py", line 49, in inspect_next
+    return _inspect_next(workspace, run_id, request_path, parent_sha256=parent_sha256, control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_session.py", line 279, in _inspect_next
+    validator.validate(report)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/.venv/lib/python3.14/site-packages/jsonschema/validators.py", line 450, in validate
+    raise error
+jsonschema.exceptions.ValidationError: Additional properties are not allowed ('locator' was unexpected)
+
+Failed validating 'additionalProperties' in schema['properties']['fragments']['items']:
+    {'type': 'object',
+     'required': ['path',
+                  'blob_id',
+                  'offset',
+                  'length',
+                  'terms',
+                  'text',
+                  'excerpt_sha256',
+                  'line_start',
+                  'symbols',
+                  'reused'],
+     'properties': {'path': {'type': 'string'},
+                    'blob_id': {'type': 'string',
+                                'pattern': '^[a-f0-9]{40}$'},
+                    'offset': {'type': 'integer', 'minimum': 0},
+                    'length': {'type': 'integer',
+                               'minimum': 1,
+                               'maximum': 16384},
+                    'terms': {'type': 'array',
+                              'minItems': 1,
+                              'maxItems': 8,
+                              'items': {'type': 'string'}},
+                    'text': {'type': 'string'},
+                    'excerpt_sha256': {'type': 'string',
+                                       'pattern': '^[a-f0-9]{64}$'},
+                    'line_start': {'type': 'integer', 'minimum': 1},
+                    'symbols': {'type': 'array',
+                                'items': {'type': 'object'}},
+                    'reused': {'type': 'boolean'}},
+     'additionalProperties': False}
+
+On instance['fragments'][0]:
+    {'path': 'regression-test/framework/ResultVerifier.groovy',
+     'blob_id': 'ac681c221bfcd7504d5ab2dc5a94abdbd9e9e993',
+     'offset': 23,
+     'length': 8192,
+     'terms': ['compare'],
+     'text': ' static <A,B> String compare(A expected, B actual) {\n'
+             '  if (expected == actual) { return null }\n'
+             '  return "different"\n'
+             ' }\n'
+             '}\n',
+     'excerpt_sha256': '31048eaecd2adb15f777179e729d64df483d8569bb541886d62a82789a87444d',
+     'line_start': 2,
+     'symbols': [{'term': 'compare',
+                  'kind': 'code_reference',
+                  'line': 1,
+                  'confidence': 'lexical_only'}],
+     'reused': False,
+     'locator': {'kind': 'groovy_declaration',
+                 'candidate_count': 1,
+                 'candidate_count_is_lower_bound': False,
+                 'selected_occurrence': 1,
+                 'header_line': 2,
+                 'symbol_line': 2,
+                 'overload_resolution': 'not_verified'}}
+
+======================================================================
+ERROR: test_status_consumes_actual_read_cross_file_helper_without_source_writes (tests.test_helper_fragment_review.HelperFragmentReviewTest.test_status_consumes_actual_read_cross_file_helper_without_source_writes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 22, in hypothesis_feedback
+    return _feedback(workspace,run_id,source_path,source_sha256,control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 203, in _feedback
+    delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
+              ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        catalog,binding) if not blocked else []
+        ^^^^^^^^^^^^^^^^
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/helper_continuations.py", line 244, in helper_delegations
+    if target['path'] == review['path'] and target['line'] == review['declaration_line']:
+                                            ~~~~~~^^^^^^^^
+KeyError: 'line'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_helper_fragment_review.py", line 121, in test_status_consumes_actual_read_cross_file_helper_without_source_writes
+    feedback = hypothesis_feedback(workspace, 'business', source, sha256_file(source))
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_feedback.py", line 24, in hypothesis_feedback
+    raise QualificationError('invalid or unavailable hypothesis feedback binding') from exc
+cirrodata_skills.qualification.QualificationError: invalid or unavailable hypothesis feedback binding
+
+======================================================================
+ERROR: test_match_fragment_requests (unittest.loader._FailedTest.test_match_fragment_requests)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_match_fragment_requests
+Traceback (most recent call last):
+  File "/opt/homebrew/Homebrew/Cellar/python@3.14/3.14.5/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+ModuleNotFoundError: No module named 'tests.test_match_fragment_requests'
+
+
+----------------------------------------------------------------------
+Ran 20 tests in 24.516s
+
+FAILED (errors=3)

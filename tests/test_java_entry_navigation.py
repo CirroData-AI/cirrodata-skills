@@ -138,7 +138,12 @@ class Registry extends BackgroundWorker {
             self.assertIn('lib/Registry.java', paths)
             self.assertNotIn('wrong/Registry.java', paths)
             self.assertNotIn('native/Registry.h', paths)
-            self.assertTrue(report['budget']['business_navigation']['entry_type_mismatches'])
+            # The same qualified-name guard now rejects a known wrong file
+            # from bound metadata before spending its body-read budget.
+            entries = report['budget']['business_navigation']['entry_method_evidence']
+            rejected = [r for entry in entries for r in entry.get('indexed_qualified_type_rejections', [])]
+            self.assertIn('wrong/Registry.java', [r['path'] for r in rejected])
+            self.assertTrue(all(r['body_read'] is False for r in rejected))
             self.assertFalse(report['allowed_files'])
 
     def test_override_body_uses_written_local_type_not_receiver_name(self):

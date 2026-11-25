@@ -1,0 +1,16 @@
+{
+  "schema_version": "cirrodata.localization-input/v1",
+  "case_id": "community-68749-v1",
+  "issue_ref": "apache/doris#68749",
+  "task_type": "bugfix",
+  "description": "CREATE TABLE accepts a BITMAP distribution column in a DUPLICATE KEY table; unsupported distribution types should be rejected.",
+  "reproduction": {
+    "sql": "CREATE TABLE bitmap_hash (k INT, s BITMAP) DUPLICATE KEY(k) DISTRIBUTED BY HASH(s) BUCKETS 1 PROPERTIES ('replication_num'='1'); SHOW CREATE TABLE bitmap_hash;",
+    "actual": "CREATE succeeds and retains HASH(s).",
+    "expected": "CREATE rejects the unsupported distribution column."
+  },
+  "source_policy": {
+    "historical_patch_available": false,
+    "labels_available": false
+  }
+}

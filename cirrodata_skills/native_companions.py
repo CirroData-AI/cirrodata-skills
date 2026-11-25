@@ -15,6 +15,8 @@ class NativeCompanions:
         path = index / 'files.jsonl'
         self.bytes = path.stat().st_size
         self.paths = set()
+        self.helper_files = []  # Reuse this same already-budgeted metadata pass.
+        self.indexed_files = {}
         self.binding = files_sha256  # Already verified with the entire bound index.
         self.status = 'bound_file_names_only'
         if self.bytes > available_metadata_bytes:
@@ -24,6 +26,10 @@ class NativeCompanions:
         for line in path.read_text().splitlines():
             row = json.loads(line)
             value = row['path']
+            if value.endswith(('.cpp', '.cc', '.h', '.hpp', '.groovy')):
+                self.indexed_files[value] = {'tokens': row.get('tokens', [])}
+            if value.endswith('.groovy'):
+                self.helper_files.append(value)
             if value.endswith(('.h', '.hpp', '.hh')) and not row.get('is_test'):
                 self.paths.add(value)
 

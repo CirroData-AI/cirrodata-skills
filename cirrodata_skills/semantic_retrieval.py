@@ -1,10 +1,33 @@
 """Path-free, branch-neutral text co-occurrence for read-only investigation."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Callable
 
 from .sql_problem_features import identifier_parts
+from .source_clues import SQL_TOKENS
+
+
+SESSION_SWITCH = re.compile(
+    r'(?:^|;)\s*set\s+(?:session\s+|@@session\.)?'
+    r'([a-z][a-z0-9_]{1,79})\s*=\s*(?:true|false|1|0)\s*(?=;|$)', re.I
+)
+
+
+def session_switch_focus(sql: str, description: str) -> tuple[str, tuple[str, str]] | None:
+    """Find one explicitly assigned switch whose name overlaps the description."""
+    masked = SQL_TOKENS.sub(lambda match: ' ' * len(match.group()), sql)
+    words = re.findall(r'[a-z0-9]+', description.lower())
+    pairs = set(zip(words, words[1:]))
+    matches = []
+    for match in SESSION_SWITCH.finditer(masked):
+        switch = match[1].lower()
+        parts = switch.split('_')
+        matches.extend((switch, pair) for pair in zip(parts, parts[1:])
+                       if pair in pairs and all(len(word) >= 3 for word in pair))
+    unique = set(matches)
+    return matches[0] if len(unique) == 1 else None
 
 
 def operation_candidates(features: dict, lookup: Callable[[str], set[str]], *, budget: int) -> tuple[dict, list[str]]:

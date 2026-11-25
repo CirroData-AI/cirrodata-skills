@@ -1,0 +1,49 @@
+{
+  "report_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/historical-auth-61631-v1/workspace/runs/historical-auth-61631-v1/investigation-actions/0002.json",
+  "sha256": "02345d137f2ee99a26192082774baf67508bbd9a232ebd1d0a1870fea259cfbb",
+  "report": {
+    "schema_version": "cirrodata.investigation-action/v1",
+    "run_id": "historical-auth-61631-v1",
+    "input_sha256": "35dd42b8f95eeebc939af1c4af34c0bb2cd54c5ba8ce3c72e16ee34a2822538c",
+    "baseline_commit": "e9096296b8b8fc9f44d43dbe58477dcbc7af5f7c",
+    "producer_sha256": "7000c4734e87026767530eea4840661967823bec0eed3e04d87033a33c18a88e",
+    "parent_sha256": "b0c4183d8d31def0c7bc608f5fb37560df6bddb7c35f0b110a7283edb9b539e1",
+    "sequence": 2,
+    "request_sha256": "99ca271016808e65307ba0cbe51ac7132f228caffbadef969f03408320cab646",
+    "request": {
+      "outcome": "inconclusive",
+      "observation": "Fragment shows RangerDorisAccessController's privilege hierarchy: checkShowPrivilegeByPlugin is a private helper used only by checkAnyPrivWithinCtl/Db/Tbl for SHOW; checkPrivilege iterates wanted privileges and calls checkPrivilegeByPlugin per level; checkTblPriv cascades global->ctl->db->tbl. This confirms the access controller is the authorization guard for table/db/ctl/global levels, but the fragment does not contain column-level checking (no checkColPriv) nor any CTE self-JOIN column propagation, so it cannot confirm or refute the reported column-level authorization bypass.",
+      "fragment_report_sha256": "9a75f07b455217737ed7c3a458472741600afcd098db0b0d2c8039d3fdc7bca3",
+      "explanation_assessments": [
+        {
+          "explanation_id": "entry_or_guard_owns_behavior",
+          "state": "supported_by_caller",
+          "reason": "The fragment confirms RangerDorisAccessController is the authorization guard and shows the global/ctl/db/tbl privilege cascade, but only table-level checks; column-level (checkColPriv) is absent, so guard ownership of the column-level bug path is not yet established.",
+          "fragment_index": 0,
+          "excerpt_sha256": "7646907bb3569b8426de80ea741dbf64898b3934de8c6e60a92d8c9232e10b69"
+        },
+        {
+          "explanation_id": "declared_target_owns_behavior",
+          "state": "contradicted_by_caller",
+          "reason": "The declared target checkShowPrivilegeByPlugin is shown to be SHOW-only (used by checkAnyPrivWithin*), so it does not own the column-level SELECT authorization behavior at issue.",
+          "fragment_index": 0,
+          "excerpt_sha256": "7646907bb3569b8426de80ea741dbf64898b3934de8c6e60a92d8c9232e10b69"
+        },
+        {
+          "explanation_id": "different_runtime_path_or_missing_contract",
+          "state": "unknown",
+          "reason": "No evidence of a distinct runtime path or missing contract appears in this fragment; requires a column-level or CTE-analysis read to judge.",
+          "fragment_index": 0,
+          "excerpt_sha256": "7646907bb3569b8426de80ea741dbf64898b3934de8c6e60a92d8c9232e10b69"
+        }
+      ]
+    },
+    "state": "assessed_unreviewed",
+    "hypothesis_id": "f138343c4513cad8",
+    "selection_source": "explicit_caller_request",
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "root_cause_confirmed": false
+  }
+}

@@ -136,6 +136,12 @@ def entry_evidence(text, indexed_type, *, max_methods=8, member_names=(), includ
             unique[key] = row
             continue
         previous = unique[key]
+        bindings = set(previous.get('receiver_binding_evidence', [previous['receiver_binding']]))
+        bindings.add(row['receiver_binding'])
+        if len(bindings) > 1:
+            # Keep the original call location, but retain stronger written
+            # receiver evidence when another call shares this type/member.
+            previous['receiver_binding_evidence'] = sorted(bindings)
         counts = previous.get('referenced_member_arities', {})
         for name in list(counts):
             if name not in row.get('referenced_member_arities', {}):

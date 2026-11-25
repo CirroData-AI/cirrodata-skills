@@ -1,0 +1,48 @@
+{
+  "format": "f2-added-context-review-receipt/v1",
+  "request": {
+    "path": "evaluation/f2-first-pass-differential-20261118/review-51062/request.json",
+    "sha256": "52f329bb255ccd16928547b37a4fed99089229fd831ea1c5c6b23481c08f64b5"
+  },
+  "case_id": "issue-51062-modulo-boundary",
+  "candidate_commit": "c5aed957aea53f84c996406101b66752186d47e4",
+  "baseline_commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "frozen_prediction": {
+    "path": "evaluation/f2-first-pass-differential-20261118/replay/reports/issue-51062-modulo-boundary.report.json",
+    "sha256": "e422d90412c6a4c41e8660c4cef9c40dbb96d973ee17ffcb09729875f035c5cd"
+  },
+  "replay_summary": {
+    "path": "evaluation/f2-first-pass-differential-20261118/replay/summary.json",
+    "sha256": "794136f689525c61e38e19bfe3f243b426c36f498c456cd9dd464201ca396584"
+  },
+  "frozen_input": {
+    "path": "evaluation/f2-first-pass-differential-20261118/review-51062/input.yaml",
+    "sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c"
+  },
+  "context": {
+    "path": "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_nullable.groovy",
+    "blob_id": "4eada47c0f676d3293899d86b24ee19001f7c54b",
+    "kind": "test",
+    "source": {
+      "path": "evaluation/f2-first-pass-differential-20261118/review-51062/fold_constant_nullable.groovy",
+      "sha256": "c98821046519d5e9099319f8660893f1ecdd646397e369a6f00a545424c4be8d"
+    },
+    "cited_line": 124
+  },
+  "classification": "unrelated",
+  "reason": "第 124 行 testFoldConst(\"SELECT Mod(NULL, NULL)\") 是本文件唯一一处出现取模函数。它测试的是 Mod 在 NULL 入参下的常量折叠可空性（NULL 传播），与 #51062 报告的行为无关。\n\n#51062 的缺陷是「最小有符号 INT 值除以 -1 触发有符号除法溢出、向量化取模抛 INVALID_ARGUMENT」，即 MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT)) 这一具体边界值。要解释、验证或区分该行为，测试必须用 -2147483648 与 -1 作实参，覆盖 throw_if_division_leads_to_FPE 分支（或修复后应返回 0 的分支）。\n\n本文件里：\n1. 只出现 Mod(NULL, NULL)，两个参数都是 NULL，从不进入有符号除法溢出的代码路径，返回 NULL 是空值传播的正常结果，既不触发也不会捕捉该边界缺陷；\n2. 通篇是各函数「NULL 入参可空性」的折叠用例（如 Pmod(NULL, NULL)、Fmod(NULL, NULL)、Divide(NULL, NULL) 等），不涉及任何具体边界数值；\n3. 没有 min-INT、-1、-2147483648 等任何与报告相关的边界字面量。\n\n仅凭函数名 Mod 出现在一个 NULL 入参用例里，不足以构成解释、验证或区分该取模边界行为的证据。故判无关。",
+  "reviewer": "gaotianpeng",
+  "reviewed_at_utc": "2026-11-18",
+  "review_time_precision": "date",
+  "independence": {
+    "participated_in_case_localization": false,
+    "participated_in_rule_changes": false,
+    "saw_prediction_rankings_before_conclusion": false
+  },
+  "human_response": {
+    "path": "evaluation/f2-51062-context-return-20261118/human-response.txt",
+    "sha256": "c420912fe0c99c270237993db2013015bfa4ba31dbac1f45ccfa26b50304e782"
+  },
+  "source": "explicit_user_supplied_reviewer_response",
+  "transcription": "Message formatting escapes and leading whitespace normalized"
+}

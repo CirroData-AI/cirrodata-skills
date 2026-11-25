@@ -1,0 +1,301 @@
+{
+  "cases": [
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "prior_report_sha256": "5826ddd89089ec90227c50c6a31e019c5b4baa00ba0dd5c937f24fff681fd1bf",
+      "current_report_sha256": "af719a4080c42c41e0921a2672cd01c3cd70339f41977684e5bf9c6ecc3d1956",
+      "added_paths": [
+        "be/src/vec/data_types/data_type_time_v2.cpp",
+        "be/src/vec/functions/function_cast.h",
+        "be/src/vec/runtime/vdatetime_value.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "removed_paths": [
+        "be/src/gutil/strings/split.h",
+        "be/src/vec/data_types/data_type_date.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DateLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/DateTimeExtractAndTransform.java",
+        "samples/doris-demo/flink-demo-v1.1/src/main/java/org/apache/doris/demo/flink/converter/DateToStringConverter.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-51008-distribution-column-length",
+      "prior_report_sha256": "14473437d792a2e49d0fe08d57e778bca59443e38b13bdef20b9e2a04bad3269",
+      "current_report_sha256": "02812f40a2b84905a2f4b335bd8b6e88eabc2156c3f843c6f507e2090edab6bc",
+      "added_paths": [],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/operations/ExternalMetadataOps.java",
+        "pytest/lib/palo_client.py",
+        "pytest/sys/test_sys_backup_restore/test_sys_snapshot_restore.py",
+        "pytest/sys/test_sys_materialized_view_2.py"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "prior_report_sha256": "7778db37fa23006977bb11171b12a89c5293e6ce997f38aec30b2767f8b87ad2",
+      "current_report_sha256": "87d6549ee7e54baebf8f9ec8f305c76a81216ffbd50d9fd6207a702e2415c76e",
+      "added_paths": [
+        "be/src/vec/data_types/number_traits.h",
+        "be/src/vec/functions/modulo.cpp",
+        "be/test/vec/function/function_arithmetic_test.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/BinaryArithmetic.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Mod.java",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "removed_paths": [
+        "be/src/gutil/strings/split.h",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/IntLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LargeIntLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/NumericLiteralExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/BigIntLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/IntegerLikeLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/LargeIntLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/SmallIntLiteral.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/TinyIntLiteral.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-51168-create-view-analysis",
+      "prior_report_sha256": "65d7d427049a4aff6cb7b85c3cb2669adbe657c2555054e5f1b5db094ce9f7fa",
+      "current_report_sha256": "146b685f3e3002d60bc5e9b403663d148bf036ab66dda636ae181e6c755787e2",
+      "added_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/TableName.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindExpression.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/BindRelation.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/EliminateLogicalPreAggOnHint.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/EliminateLogicalSelectHint.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/SimpleColumnDefinition.java"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/Env.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/FeNameFormat.java",
+        "fe/fe-core/src/main/java/org/apache/doris/common/util/Util.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalPlan.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/util/Utils.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-51188-mysql-local-infile",
+      "prior_report_sha256": "100de05046f863e4d87da89b9bae3b7ec414f8305da15ebfbdfc10166b82e84f",
+      "current_report_sha256": "bbba1898e158a31cdad9057ed331c697601c07dbfee5a7aacf74c3ea1aac1372",
+      "added_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSerializer.java"
+      ],
+      "removed_paths": [
+        "pytest/sys/test_sys_delete_load.py"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-60213-cloud-restore-state",
+      "prior_report_sha256": "eb1832fce1fea34dd996a639e89825315c9ea12cb4099196da90e50e46cdbe3d",
+      "current_report_sha256": "59fe1b60a1b6efe8fbb9118d1a1e545bf66fbbb7d70d50b7ac605c54d81bd015",
+      "added_paths": [],
+      "removed_paths": [],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-64803-string-split-return",
+      "prior_report_sha256": "412674d93f11641408563241a47d5a9112c6e85eff073bfd8aa285f5aad3a749",
+      "current_report_sha256": "25b3ac4c719740fed62c0c03fc52d31d5ff63878907113a56dc369d37c3aaed0",
+      "added_paths": [
+        "regression-test/suites/nereids_p0/system/test_query_sys.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_split_by_string.groovy"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/BuiltinScalarFunctions.java",
+        "fe_plugins/sparksql-converter/src/main/java/org/apache/doris/plugin/dialect/spark/SparkSql3FnCallTransformers.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-64828-integer-division-boundary",
+      "prior_report_sha256": "895e5528945dbb75952fe85849635e2d74dbfe5cc2142dd4294c62aff3441931",
+      "current_report_sha256": "519239b74fbfb06e34ea44581d7df8a3554531ecf401cd724b20b8b905212b79",
+      "added_paths": [],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/AnalyticExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/ArithmeticExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/ArithmeticFunctionBinder.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/IntegralDivide.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "issue-66419-mysql-load-reserved-identifier",
+      "prior_report_sha256": "0e3e61830fa0a72069dace3df0ba6aa3886341c3183a6b47d1ad823bdd669c3b",
+      "current_report_sha256": "4abec2c818253e5cfcc18cd3bfeaad8233c00ac5a88d442aaeb3e9ce11878b2b",
+      "added_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/MysqlSerializer.java"
+      ],
+      "removed_paths": [
+        "pytest/sys/test_sys_delete_load.py"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "development-68716-41-v1",
+      "prior_report_sha256": "7d2212beb827faff69f327c32ddb5c9f3fa9cbacbaadff0e51396f9ab14ecba5",
+      "current_report_sha256": "2441e7d3e68299a2bc8dd1cf9adfd5b01ea26ce3e3a520aa4bee255be30c5d51",
+      "added_paths": [
+        "be/src/exprs/function/function_string_search.cpp"
+      ],
+      "removed_paths": [
+        "be/src/exec/sink/vrow_distribution.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "development-69490-41-v1",
+      "prior_report_sha256": "959a3ccaf03bb740fa493c4029ac3b1dbefa34c8ab9071538e7a2205d2091fc7",
+      "current_report_sha256": "08e24f943204ae51e578c63e3373a6d4cb2d28b9e1603176d48ca7b25ac75964",
+      "added_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java"
+      ],
+      "removed_paths": [
+        "be/src/exprs/function/array/function_array_apply.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/mtmv/MTMVRelatedPartitionDescSyncLimitGenerator.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/jobs/cascades/ApplyRuleJob.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/analysis/SubqueryToApply.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/PullUpCorrelatedFilterUnderApplyAggregateProject.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/UnCorrelatedApplyAggregateFilter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/rewrite/batch/ApplyToJoin.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "community-68714-v1",
+      "prior_report_sha256": "d90e5b9ca2132267bd284767f49871ebb705b96a1c55909d0acef6ba53052e5e",
+      "current_report_sha256": "38def21f9af1fb391d7a7905a9ad7c0d3f4e8482e5b6c91205b42327d8694b9e",
+      "added_paths": [
+        "be/src/exprs/function/cast/cast_base.h",
+        "be/src/exprs/function/cast/function_cast.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/lance/source/LancePredicateConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyInPredicate.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateTimeLiteral.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "community-68722-v1",
+      "prior_report_sha256": "08e10b33ebf9e5cafe5204a43479d2144f9edb734ffd11f84aaed0c1ebc97f4c",
+      "current_report_sha256": "bb22dbaa24d5e3edaa59d9dcf94711b4352004d351918d3e14ccf6222838e2be",
+      "added_paths": [
+        "be/src/exprs/function/cast/cast_base.h",
+        "be/src/exprs/function/cast/function_cast.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/LiteralExpr.java",
+        "fe/fe-core/src/main/java/org/apache/doris/datasource/trinoconnector/source/TrinoConnectorPredicateConverter.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/rules/expression/rules/SimplifyComparisonPredicate.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "community-68749-v1",
+      "prior_report_sha256": "c3c8dd5ed24947ae25d574d5f26d137680434e5c3dbd9b1cd7c7edc7c3ab0bcc",
+      "current_report_sha256": "2390da0c63e94b92c9d885763b2f6401a303291174f3885d9ca19858cfe4bc77",
+      "added_paths": [
+        "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/DistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/TableIf.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "community-69062-v1",
+      "prior_report_sha256": "0ccfad342fc869fcac6e843e2d1bdaa4e652119d91cbd180dca22d6d1f354a32",
+      "current_report_sha256": "24332ad79f4c062b1d9c5e0136013ca6a327303515c8e4a71a8007408e4f3f13",
+      "added_paths": [
+        "regression-test/suites/jsonb_p0/test_jsonb_distribution_column.groovy"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/RandomDistributionInfo.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "community-55729-v1",
+      "prior_report_sha256": "6e18c8662e6fe716c04985b6c91929b9aab7ef40d48139f62bce236b8481f19f",
+      "current_report_sha256": "5ce6a104ff9b567856735eecbf48f306ab4d8c16311244512de977155ae80f74",
+      "added_paths": [],
+      "removed_paths": [],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "community-66024-v1",
+      "prior_report_sha256": "81f821ea884d310362ef866178d6aa78bf0e814bc77914715e0cee2648c3e1c6",
+      "current_report_sha256": "4f0d8405ac86c2005d6235e2cfff70b771330b8f52ed1f89c2eb11ef7d4c0505",
+      "added_paths": [],
+      "removed_paths": [],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "historical-auth-61631-v1",
+      "prior_report_sha256": "948705c25f826644d033496eefc6914d277a75a1104b7291c791c50aae34c279",
+      "current_report_sha256": "3975434cff7028dff2bbfcfe238d75076c1a53fbf1f2897d6f889afb7beb035a",
+      "added_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/RangerDataMaskPolicy.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/CascadesContext.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/logical/LogicalCTE.java"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/UserIdentity.java",
+        "fe/fe-core/src/main/java/org/apache/doris/cluster/ClusterNamespace.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/PrivBitSet.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "historical-auth-67345-v1",
+      "prior_report_sha256": "7e50da39a7765bcd7345c5c64b51019e2e7d083279b7be8e4fda181e5ebc516e",
+      "current_report_sha256": "b54dea8b21a9f5dc7d67fe45c09e2e0885e21d0bf3dd8329e1ef376d6d86df60",
+      "added_paths": [
+        "be/src/core/cow.h",
+        "fe/fe-catalog/src/main/java/org/apache/doris/catalog/Column.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/info/DictionaryColumnDefinition.java",
+        "fe/fe-type/src/main/java/org/apache/doris/catalog/Type.java"
+      ],
+      "removed_paths": [
+        "fe/fe-connector/fe-connector-hms/src/main/java/org/apache/hadoop/hive/metastore/HiveMetaStoreClient.java",
+        "fe/fe-core/src/main/java/org/apache/doris/mysql/privilege/RoleManager.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/ShowCommand.java",
+        "fe/fe-core/src/main/java/org/apache/doris/qe/ConnectContext.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    },
+    {
+      "case_id": "historical-storage-68715-v1",
+      "prior_report_sha256": "7968fd1e106eca6084dab021342b8381c5c94bf8ab3aead3cb047c36bdbeb87b",
+      "current_report_sha256": "daee989d15b7ad2a7ef9bd931d14c14804ae3924f4dd7a991d01007e7691152d",
+      "added_paths": [
+        "be/src/exprs/function/cast/cast_base.h",
+        "be/src/exprs/function/cast/function_cast.cpp",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java"
+      ],
+      "removed_paths": [
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/HashDistributionDesc.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/RandomDistributionDesc.java"
+      ],
+      "classification": "path_difference_not_quality_or_non_regression_approval"
+    }
+  ],
+  "quality_metrics_calculated": false
+}

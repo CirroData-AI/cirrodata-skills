@@ -1,0 +1,110 @@
+{
+  "format": "f1-stage-diagnosis/v1",
+  "case_id": "issue-50939-numeric-date-cast",
+  "base_commit": "dd21c46b0ad5e5f482cd153a511d9285dd9b26df",
+  "baseline_report": {
+    "path": "evaluation/h1-unbound-helper-20261117/checks/indexes-replay/replay/reports/issue-50939-numeric-date-cast.report.json",
+    "sha256": "914a154d1cbd087973c741628816a5d7e832a66af1b76110f94af00ccda90c18"
+  },
+  "Doris_baseline": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+  "tree_metadata_command": [
+    "git",
+    "--no-replace-objects",
+    "-C",
+    "/Users/kingstar158/workspace/doris/v018-baselines/src-31",
+    "ls-tree",
+    "-l",
+    "-z",
+    "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+    "--",
+    "be/src/vec/functions/function_cast.h",
+    "be/src/vec/runtime/vdatetime_value.cpp",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+    "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+    "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+  ],
+  "tree_metadata_sha256": "f6cb6408fe5711d04748f534fa769eb88e6426c08bf15175f2b244042f67c943",
+  "Doris_body_bytes_read_by_diagnosis": 0,
+  "required_paths": [
+    {
+      "path": "be/src/vec/functions/function_cast.h",
+      "mode": "100644",
+      "kind": "blob",
+      "blob_id": "2d051bf51b03c7afc293c96f7c8dad16b71d8fee",
+      "size_bytes": 125889,
+      "fits_single_blob": false,
+      "baseline_selected": false,
+      "baseline_inspection_deferred": true,
+      "baseline_sampling_deferred": false
+    },
+    {
+      "path": "be/src/vec/runtime/vdatetime_value.cpp",
+      "mode": "100644",
+      "kind": "blob",
+      "blob_id": "ef6aa7e95eb38893f5db183c21fd3a37baeb8e40",
+      "size_bytes": 146565,
+      "fits_single_blob": false,
+      "baseline_selected": false,
+      "baseline_inspection_deferred": false,
+      "baseline_sampling_deferred": true
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/Cast.java",
+      "mode": "100644",
+      "kind": "blob",
+      "blob_id": "127cdabb001d751216f853237937d0902ccefd67",
+      "size_bytes": 4965,
+      "fits_single_blob": true,
+      "baseline_selected": false,
+      "baseline_inspection_deferred": true,
+      "baseline_sampling_deferred": false
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/DateLiteral.java",
+      "mode": "100644",
+      "kind": "blob",
+      "blob_id": "f94af016ba0a68b7e5f95b0c1b754b5dd7d41a1f",
+      "size_bytes": 21737,
+      "fits_single_blob": true,
+      "baseline_selected": true,
+      "baseline_inspection_deferred": false,
+      "baseline_sampling_deferred": false
+    },
+    {
+      "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/literal/Literal.java",
+      "mode": "100644",
+      "kind": "blob",
+      "blob_id": "8a8ded537c8a0b04276eaf52823a5180ac66c4b9",
+      "size_bytes": 27990,
+      "fits_single_blob": true,
+      "baseline_selected": true,
+      "baseline_inspection_deferred": false,
+      "baseline_sampling_deferred": false
+    },
+    {
+      "path": "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy",
+      "mode": "100644",
+      "kind": "blob",
+      "blob_id": "0593116df11494e5be12f20ba7b282d0da4c7414",
+      "size_bytes": 1776,
+      "fits_single_blob": true,
+      "baseline_selected": false,
+      "baseline_inspection_deferred": false,
+      "baseline_sampling_deferred": true
+    }
+  ],
+  "full_necessary_blobs_bytes": 328922,
+  "full_body_completion_under_original_budget": false,
+  "frozen_measurement": "v2 retrieval path/blob and necessary tests, not full source body or runtime proof",
+  "baseline_source_bytes": 261042,
+  "root_cause_of_retrieval_gap": [
+    "Primary conversion suppresses normal named-call discovery and operation calls are omitted from relation keys.",
+    "Inherited literal candidates have priority while exact operation roots do not receive equivalent entry provenance.",
+    "Native continuation depends on an already-read body; there is no bounded index-include/token-to-qualified-definition bridge.",
+    "Target operation+type test filename is beyond the old first64 inspection schedule."
+  ],
+  "separate_remaining_gap": "Necessary large source bodies stay unread; this F1 does not satisfy complete-body or runtime evidence.",
+  "metadata_IO_scope": "Diagnostic metadata scans and validation hash IO not fully instrumented; exact prediction source/golden reads are reported separately.",
+  "finished_utc": "2026-11-17T10:36:56.433704+00:00"
+}

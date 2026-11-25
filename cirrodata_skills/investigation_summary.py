@@ -1,5 +1,39 @@
 """One read-only view of verified text, caller interpretations and open gaps."""
 import shlex
+from pathlib import PurePosixPath
+
+from .sql_problem_features import identifier_parts
+
+
+def _selection_evidence(proposal, problem):
+    fragment = proposal['fragment_request']['fragments'][0]
+    stem = PurePosixPath(fragment['path']).stem
+    terms = fragment['terms']
+    direct = set(problem.get('direct_terms', ()))
+    anchors = sorted({term for term in terms if term.lower() in direct})
+    if anchors:
+        named = any(f'_{term.lower()}_' in f'_{stem.lower()}_' for term in anchors)
+        return (0 if named else 1), {
+            'basis': 'named_target_and_anchor' if named else 'direct_anchor',
+            'terms': anchors,
+            'reason': 'The requested anchor matches an identifier from the problem. Check its actual behavior here.',
+        }
+
+    target = identifier_parts(' '.join([stem, *terms]))
+    for operation in problem.get('operations', ()):
+        symbols = target.intersection(operation.get('symbol_tokens', ()))
+        context = target.intersection(operation.get('context_tokens', ())) - symbols
+        if operation.get('description_focus_match') and symbols and context:
+            return 1, {
+                'basis': 'operation_and_context', 'terms': sorted(symbols | context),
+                'operation': operation['id'],
+                'reason': 'The target names both the operation and its context. Check whether this stage handles the reported behavior.',
+            }
+
+    return 2, {
+        'basis': 'no_direct_problem_anchor', 'terms': [],
+        'reason': 'Choose this target when you can name a specific observation that would distinguish the remaining explanations.',
+    }
 
 
 def summarize(status, feedback, guidance, *, workspace, run_id, source_path, source_sha256, latest=None):
@@ -31,13 +65,24 @@ def summarize(status, feedback, guidance, *, workspace, run_id, source_path, sou
         state, reason = 'not_investigated', 'Select a bounded generated question or stop with a specific reason.'
     gaps = []
     for row in feedback.get('written_helper_reviews', []):
-        missing = row['body_evidence'].get('status') != 'local_written_body_not_assertion_proof'
+        missing = row['body_evidence'].get('status') not in (
+            'local_written_body_not_assertion_proof', 'inspected_written_body_not_assertion_proof')
+        missing = missing and row.get('written_declaration_evidence', {}).get('status') != 'exact_read_declaration_body'
         gaps.append({'kind': 'helper_declaration_or_semantics_unresolved', 'path': row['path'],
             'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
-            'reason': row['body_evidence'].get('status', 'unknown'),
+            'reason': ('exact_declaration_read_semantics_unresolved' if not missing
+                else row['body_evidence'].get('status', 'unknown')),
             'stop_reason': ('No unique helper declaration in the verified excerpt; stop this direction until an exact target is supplied.'
                 if missing else 'Written parameters and sinks do not verify receiver, overload, comparator or runtime coverage.'),
-            'selected_proposal_id': row.get('selected_proposal_id')})
+            'selected_proposal_id': row.get('selected_proposal_id'),
+            'declaration_line': row['declaration_line'],
+            'written_calls': row.get('written_declaration_evidence', {}).get('calls', []),
+            'calls_truncated': row.get('written_declaration_evidence', {}).get('calls_truncated'),
+            'control_branches_truncated': row.get('written_declaration_evidence', {}).get('control_branches_truncated'),
+            'declaration_locator': row.get('declaration_locator', {}),
+            'invocation_mapping_candidates': row.get('invocation_mapping_candidates', []),
+            'call_line_coordinates': 'relative_to_excerpt_declaration_line',
+            'runtime_value_flow_verified': False, 'required_test_authority': False})
     for row in feedback.get('written_dependency_reviews', []):
         gaps.append({'kind': 'dependency_reachability_unverified', 'path': row['path'],
             'fragment_report_sha256': row['fragment_report_sha256'], 'excerpt_sha256': row['excerpt_sha256'],
@@ -45,13 +90,18 @@ def summarize(status, feedback, guidance, *, workspace, run_id, source_path, sou
             'stop_reason': 'Frozen-input guards, actual caller and read/write keys require evidence before assigning responsibility.'})
     choices = []
     if not status['pending'] and not disposition and resume['status'] != 'budget_exhausted':
+        ranked_choices = []
         for q in feedback.get('next_requests', []):
             command = ['cirrodata-skills', 'replay', 'investigation-proposal', '--workspace', str(workspace),
                 '--run-id', run_id, '--source-report', str(source_path), '--source-sha256', source_sha256,
                 '--proposal-id', q['id']]
-            choices.append({'proposal_id': q['id'], 'hypothesis_id': q['hypothesis_id'],
+            strength, evidence = _selection_evidence(q, feedback.get('problem_features', {}))
+            ranked_choices.append((strength, {'proposal_id': q['id'], 'hypothesis_id': q['hypothesis_id'],
                 'purpose': q['purpose'], 'fragment_request': q['fragment_request'],
-                'prepare_command': shlex.join(command), 'automatic_execution': False})
+                'selection_evidence': evidence,
+                'requires_tree_binding':q.get('requires_tree_binding', False),
+                'prepare_command': shlex.join(command), 'automatic_execution': False}))
+        choices = [q for _, q in sorted(ranked_choices, key=lambda item: item[0])]
     for context in feedback.get('source_context', []):
         if context['inspection_status'] != 'inspected_lexically':
             matching=[q['proposal_id'] for q in choices

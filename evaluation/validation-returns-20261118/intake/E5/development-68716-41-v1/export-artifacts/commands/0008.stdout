@@ -1,0 +1,93 @@
+{
+  "report_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-68716-41-v1/workspace/runs/development-68716-41-v1/investigation-v2/0001.json",
+  "sha256": "21b997e04edb39657238f1701ea6ae0ddd854476b8676e1cea909327933e55a3",
+  "report": {
+    "schema_version": "cirrodata.fragment-investigation/v1",
+    "run_id": "development-68716-41-v1",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "input_sha256": "2de9d109f9537d1b56d12f9f15a47e19faab14aee8273444774858c1fc06d365",
+    "parent_sha256": null,
+    "request_sha256": "c476e0235b0d9dc593dc76b9048e3ecb2aed89f6b1c3d0ea66f863a18599e2b7",
+    "sequence": 1,
+    "fragments": [
+      {
+        "path": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "blob_id": "a1f4688cb666936aca45fcf814ae3a41099316c8",
+        "offset": 1232,
+        "length": 4766,
+        "terms": [
+          "HashDistributionInfo"
+        ],
+        "text": "public class HashDistributionInfo extends DistributionInfo {\n    @SerializedName(value = \"distributionColumns\")\n    private List<Column> distributionColumns;\n\n    public HashDistributionInfo() {\n        super();\n        this.distributionColumns = new ArrayList<Column>();\n    }\n\n    public HashDistributionInfo(int bucketNum, List<Column> distributionColumns) {\n        super(DistributionInfoType.HASH, bucketNum);\n        this.distributionColumns = distributionColumns;\n    }\n\n    public HashDistributionInfo(int bucketNum, boolean autoBucket, List<Column> distributionColumns) {\n        super(DistributionInfoType.HASH, bucketNum, autoBucket);\n        this.distributionColumns = distributionColumns;\n    }\n\n    public List<Column> getDistributionColumns() {\n        return distributionColumns;\n    }\n\n    public static void checkDistributionColumnType(String columnName, Type type) throws DdlException {\n        if (type.isArrayType()) {\n            throw new DdlException(\"Array Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isMapType()) {\n            throw new DdlException(\"Map Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isStructType()) {\n            throw new DdlException(\"Struct Type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isJsonbType()) {\n            throw new DdlException(\"JsonType type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isVariantType()) {\n            throw new DdlException(\"Variant type should not be used in distribution column[\" + columnName + \"].\");\n        }\n        if (type.isFloatingPointType()) {\n            throw new DdlException(\"Floating point type should not be used in distribution column[\"\n                    + columnName + \"].\");\n        }\n    }\n\n    public boolean sameDistributionColumns(HashDistributionInfo other) {\n        if (distributionColumns.size() != other.distributionColumns.size()) {\n            return false;\n        }\n        for (int i = 0; i < distributionColumns.size(); ++i) {\n            if (!distributionColumns.get(i).equalsForDistribution(other.distributionColumns.get(i))) {\n                return false;\n            }\n        }\n        return true;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) {\n            return true;\n        }\n        if (o == null || getClass() != o.getClass()) {\n            return false;\n        }\n        if (!super.equals(o)) {\n            return false;\n        }\n        HashDistributionInfo that = (HashDistributionInfo) o;\n        return bucketNum == that.bucketNum && sameDistributionColumns(that);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(super.hashCode(), distributionColumns, bucketNum);\n    }\n\n    @Override\n    public DistributionDesc toDistributionDesc() {\n        List<String> distriColNames = Lists.newArrayList();\n        for (Column col : distributionColumns) {\n            distriColNames.add(col.getName());\n        }\n        DistributionDesc distributionDesc = new HashDistributionDesc(bucketNum, autoBucket, distriColNames);\n        return distributionDesc;\n    }\n\n    @Override\n    public String getColumnsName() {\n        List<String> colNames = Lists.newArrayList();\n        for (Column column : distributionColumns) {\n            colNames.add(\"`\" + column.getName() + \"`\");\n        }\n        return Joiner.on(\", \").join(colNames);\n    }\n\n    @Override\n    public String toSql(boolean forSync) {\n        StringBuilder builder = new StringBuilder();\n        builder.append(\"DISTRIBUTED BY HASH(\");\n        builder.append(getColumnsName());\n\n        if (autoBucket && !forSync) {\n            builder.append(\") BUCKETS AUTO\");\n        } else {\n            builder.append(\") BUCKETS \").append(bucketNum);\n        }\n        return builder.toString();\n    }\n\n    @Override\n    public String toString() {\n        StringBuilder builder = new StringBuilder();\n        builder.append(\"type: \").append(type).append(\"; \");\n\n        builder.append(\"distribution columns: [\");\n        for (Column column : distributionColumns) {\n            builder.append(column.getName()).append(\",\");\n        }\n        builder.append(\"]; \");\n\n        if (autoBucket) {\n            builder.append(\"bucket num: auto;\");\n        } else {\n            builder.append(\"bucket num: \").append(bucketNum).append(\";\");\n        }\n\n        return builder.toString();\n    }\n\n    public RandomDistributionInfo toRandomDistributionInfo() {\n        return new RandomDistributionInfo(bucketNum);\n    }\n\n    public void setDistributionColumns(List<Column> column) {\n        this.distributionColumns = column;\n    }\n}\n",
+        "excerpt_sha256": "eab7f411bf22a846a067c1b0979ac0a701e4e20933dcce8bdaaaed0787430d98",
+        "line_start": 35,
+        "symbols": [
+          {
+            "term": "HashDistributionInfo",
+            "kind": "type_definition",
+            "line": 1,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "HashDistributionInfo",
+            "kind": "function_definition",
+            "line": 5,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "HashDistributionInfo",
+            "kind": "function_definition",
+            "line": 10,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "HashDistributionInfo",
+            "kind": "function_definition",
+            "line": 15,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "HashDistributionInfo",
+            "kind": "code_reference",
+            "line": 46,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "HashDistributionInfo",
+            "kind": "code_reference",
+            "line": 69,
+            "confidence": "lexical_only"
+          }
+        ],
+        "reused": false
+      }
+    ],
+    "producer_sha256": "3f7740525ca07e170f1443e37bcc3a912725ad4f619fd5b80bae5ae62d900f5e",
+    "round_read_bytes": 5998,
+    "cumulative_read_bytes": 5998,
+    "cache_read_bytes": 0,
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "semantic_correctness": "not_evaluated",
+    "selection_source": "explicit_caller_request",
+    "symbol_relations": [
+      {
+        "source": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "term": "HashDistributionInfo",
+        "candidate_targets": [
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java"
+        ],
+        "confidence": "fragment_lexical_only"
+      },
+      {
+        "source": "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "term": "HashDistributionInfo",
+        "candidate_targets": [
+          "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java"
+        ],
+        "confidence": "fragment_lexical_only"
+      }
+    ]
+  }
+}

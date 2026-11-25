@@ -1,0 +1,61 @@
+{
+  "report_path": "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/evaluation/validation-execution-20261118-v1/sessions/development-69490-41-v1/workspace/runs/development-69490-41-v1/investigation-v2/0001.json",
+  "sha256": "13bd977253ee4124282b66d9a2f2166e20516dba6bc93a76cdf1fba7c94a9b49",
+  "report": {
+    "schema_version": "cirrodata.fragment-investigation/v1",
+    "run_id": "development-69490-41-v1",
+    "baseline_commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+    "input_sha256": "102f807342c26975dd3f212f2310a77b635c3e973923d26cacfef9a25f9753b6",
+    "parent_sha256": null,
+    "request_sha256": "aa8631f84fac1b152e58ab1362027264bb23f820f2d358770949c3a3d0cb4f47",
+    "sequence": 1,
+    "fragments": [
+      {
+        "path": "be/src/exprs/function/array/function_array_apply.cpp",
+        "blob_id": "df55ee5ca54b7ce25a18c33fa572a94162232975",
+        "offset": 5232,
+        "length": 4808,
+        "terms": [
+          "_apply_internal"
+        ],
+        "text": "    ColumnPtr _apply_internal(const IColumn& src_column, const ColumnArray::Offsets64& src_offsets,\n                              const ColumnConst& cmp) const {\n        T rhs_val = *reinterpret_cast<const T*>(cmp.get_data_at(0).data);\n        auto column_filter = ColumnUInt8::create(src_column.size(), 0);\n        auto& column_filter_data = column_filter->get_data();\n        const char* src_column_data_ptr = nullptr;\n        const uint8_t* null_map_data = nullptr;\n        if (!src_column.is_nullable()) {\n            src_column_data_ptr = src_column.get_raw_data().data;\n        } else {\n            const auto* nullable_col = check_and_get_column<ColumnNullable>(src_column);\n            src_column_data_ptr = nullable_col->get_nested_column().get_raw_data().data;\n            null_map_data = nullable_col->get_null_map_data().data();\n        }\n        const T* src_column_data_t_ptr = reinterpret_cast<const T*>(src_column_data_ptr);\n        const size_t src_column_size = src_column.size();\n        for (size_t i = 0; i < src_column_size; ++i) {\n            if (null_map_data && null_map_data[i]) {\n                continue; // null elements should not pass the filter\n            }\n            column_filter_data[i] = apply<T, op>(src_column_data_t_ptr[i], rhs_val);\n        }\n        const IColumn::Filter& filter = column_filter_data;\n        ColumnPtr filtered = src_column.filter(filter, src_column.size());\n        auto column_offsets = ColumnArray::ColumnOffsets::create(src_offsets.size());\n        ColumnArray::Offsets64& dst_offsets = column_offsets->get_data();\n        size_t in_pos = 0;\n        size_t out_pos = 0;\n        for (size_t i = 0; i < src_offsets.size(); ++i) {\n            for (; in_pos < src_offsets[i]; ++in_pos) {\n                if (filter[in_pos]) {\n                    ++out_pos;\n                }\n            }\n            dst_offsets[i] = out_pos;\n        }\n        return ColumnArray::create(filtered, std::move(column_offsets));\n    }\n\n    template <ApplyOp OP>\n    void dispatch_array_scalar(DataTypePtr nested_type, const IColumn& src_column,\n                               const ColumnArray::Offsets64& src_offsets, const ColumnConst& cmp,\n                               ColumnPtr* dst) const {\n        auto call = [&](const auto& type) -> bool {\n            using DispatchType = std::decay_t<decltype(type)>;\n            constexpr PrimitiveType PType = DispatchType::PType;\n            *dst = _apply_internal<typename PrimitiveTypeTraits<PType>::CppType, OP>(\n                    src_column, src_offsets, cmp);\n            return true;\n        };\n\n        if (!dispatch_switch_scalar(nested_type->get_primitive_type(), call)) {\n            throw doris::Exception(ErrorCode::INVALID_ARGUMENT,\n                                   \"array_apply only accept array with nested type which is \"\n                                   \"uint/int/decimal/float/date but got : \" +\n                                           nested_type->get_name());\n        }\n    }\n    // need exception safety\n    Status _execute(const IColumn& nested_src, DataTypePtr nested_type,\n                    const ColumnArray::Offsets64& offsets, const std::string& condition,\n                    const ColumnConst& rhs_value_column, ColumnPtr* dst) const {\n        if (condition == \"=\") {\n            dispatch_array_scalar<ApplyOp::EQ>(nested_type, nested_src, offsets, rhs_value_column,\n                                               dst);\n        } else if (condition == \"!=\") {\n            dispatch_array_scalar<ApplyOp::NE>(nested_type, nested_src, offsets, rhs_value_column,\n                                               dst);\n        } else if (condition == \"<\") {\n            dispatch_array_scalar<ApplyOp::LT>(nested_type, nested_src, offsets, rhs_value_column,\n                                               dst);\n        } else if (condition == \"<=\") {\n            dispatch_array_scalar<ApplyOp::LE>(nested_type, nested_src, offsets, rhs_value_column,\n                                               dst);\n        } else if (condition == \">\") {\n            dispatch_array_scalar<ApplyOp::GT>(nested_type, nested_src, offsets, rhs_value_column,\n                                               dst);\n        } else if (condition == \">=\") {\n            dispatch_array_scalar<ApplyOp::GE>(nested_type, nested_src, offsets, rhs_value_column,\n                                               dst);\n        } else {\n            return Status::RuntimeError(\n                    fmt::format(\"execute failed, unsupported op {} for function {})\", condition,\n                                \"array_apply\"));\n        }\n        return Status::OK();\n    }\n};\n\nvoid register_function_array_apply(SimpleFunctionFactory& factory) {\n    factory.register_function<FunctionArrayApply>();\n}\n\n} // namespace doris\n",
+        "excerpt_sha256": "d8f967e26359933f3e44562aa0777676680db2a56a9e07085966c0328125bcc6",
+        "line_start": 139,
+        "symbols": [
+          {
+            "term": "_apply_internal",
+            "kind": "function_definition",
+            "line": 1,
+            "confidence": "lexical_only"
+          },
+          {
+            "term": "_apply_internal",
+            "kind": "code_reference",
+            "line": 47,
+            "confidence": "lexical_only"
+          }
+        ],
+        "reused": false
+      }
+    ],
+    "producer_sha256": "3f7740525ca07e170f1443e37bcc3a912725ad4f619fd5b80bae5ae62d900f5e",
+    "round_read_bytes": 10040,
+    "cumulative_read_bytes": 10040,
+    "cache_read_bytes": 0,
+    "allowed_files": [],
+    "required_tests": [],
+    "automatic_mutation_authorized": false,
+    "semantic_correctness": "not_evaluated",
+    "selection_source": "explicit_caller_request",
+    "symbol_relations": [
+      {
+        "source": "be/src/exprs/function/array/function_array_apply.cpp",
+        "term": "_apply_internal",
+        "candidate_targets": [
+          "be/src/exprs/function/array/function_array_apply.cpp"
+        ],
+        "confidence": "fragment_lexical_only"
+      }
+    ]
+  }
+}

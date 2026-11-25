@@ -3,7 +3,7 @@
 `VERSION` is the sole product-version source; the current stable release is `0.17.0`, released on 2026-10-30.
 Tag `v0.17.0` binds `2745a48610d5e9d015c7dd817ddb0b26aea3e095`.
 The previous stable `0.16.1` assets remain available for rollback; its tag and evidence are unchanged.
-Wheel metadata, CLI output, release manifests, the case catalog, and the team-trial plan must agree with it.
+This validation branch sets `VERSION` to `0.18.0rc1` for the candidate wheel, CLI, manifest, case catalog, and pending trial plan.
 
 Script producer versions are independent artifact-contract identifiers. Their one canonical, machine-checked
 inventory is [`scripts/VERSIONS.md`](scripts/VERSIONS.md); the synchronized Chinese copy is
@@ -20,6 +20,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
+| 0.18.0rc1 | candidate | Experimental read-only source investigation on the documented development scope. Formal quality and candidate release approvals remain pending. |
 | 0.17.0 | released stable | Review-gated exact-baseline Manifest/assertion handoff; #68716 strict issue_verified and #69490 baseline-inapplicable blocking. 572 tests, bounded non-regression, six-job CI, final clean package/readiness and fresh candidate-bound approvals passed. Six assets downloaded and verified; no two-repair, held-out or whole-branch claim. |
 | 0.16.1 | released stable | Contract/consistency fixes, clean commit-bound FE/BE Manifest replay; 532 tests, JDK 17 release CI, fresh candidate-bound approvals and final gates passed. No new runtime, held-out or whole-branch claim. |
 | 0.16.0 | released stable | Bounded source/assertion review, narrowing-only Manifest handoff, append-only admission reviews and audited context trimming; development/static replay plus historical post-correction qualification, not new held-out or whole-branch qualification. Explanation-list ordering is a disclosed non-behavioral limitation. |

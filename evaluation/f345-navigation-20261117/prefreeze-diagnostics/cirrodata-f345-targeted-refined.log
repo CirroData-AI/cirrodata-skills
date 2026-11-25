@@ -1,0 +1,27 @@
+======================================================================
+ERROR: test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads (tests.test_unbound_helper_navigation.UnboundHelperNavigationTest.test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_unbound_helper_navigation.py", line 88, in test_unbound_generic_comparator_has_explicit_binding_and_resumes_without_hidden_reads
+    read=inspect_next(workspace,'business',Path(selected['fragment_request']),parent_sha256=feedback['fragment_parent_sha256'])
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_session.py", line 49, in inspect_next
+    return _inspect_next(workspace, run_id, request_path, parent_sha256=parent_sha256, control_root=control_root)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/investigation_session.py", line 236, in _inspect_next
+    offset = match_offset(raw, item, diagnostics=locator)
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/cirrodata_skills/fragment_requests.py", line 84, in match_offset
+    raise QualificationError('declaration locator occurrence absent outside comments/strings')
+cirrodata_skills.qualification.QualificationError: declaration locator occurrence absent outside comments/strings
+
+======================================================================
+FAIL: test_deferred_sql_finds_exact_cross_file_declaration_and_observed_delegation (tests.test_helper_continuations.HelperContinuationsTest.test_deferred_sql_finds_exact_cross_file_declaration_and_observed_delegation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kingstar158/workspace/llm-agents/cirrodata-skills/tests/test_helper_continuations.py", line 89, in test_deferred_sql_finds_exact_cross_file_declaration_and_observed_delegation
+    self.assertEqual(2, len(feedback['written_helper_reviews']))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 5
+
+----------------------------------------------------------------------
+Ran 29 tests in 31.376s
+
+FAILED (failures=1, errors=1)

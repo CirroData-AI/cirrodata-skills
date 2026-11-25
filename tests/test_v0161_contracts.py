@@ -107,6 +107,24 @@ class AmbiguityBudgetTest(unittest.TestCase):
             self.assertEqual([], report['allowed_files'])
             self.assertTrue(any('search_incomplete' in value for value in report['blocked_reasons']))
 
+    def test_omitted_source_diagnostic_excludes_regression_support_with_legacy_index_roles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            production = 'be/src/kernel.cpp'
+            fixture = 'regression-test/java-udf-src/src/main/java/demo/Fixture.java'
+            index_test = 'contrib/Auxiliary.java'
+            paths = [production, fixture, index_test]
+            for path in paths:
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                (repo / path).write_text('int compute_shift;')
+            records = [{'path': p, 'tokens': ['compute_shift'], 'is_test': p == index_test} for p in paths]
+            diagnostics = {}
+            plan = {'task': {'query': 'compute_shift(1) wrong result'}}
+            context_pack.select_candidate_files(repo, records, [], {'compute_shift'}, [], {}, plan,
+                                                0, 4096, diagnostics)
+            self.assertEqual(3, diagnostics['scored_files'])
+            self.assertEqual(1, diagnostics['omitted_source_candidates'])
+
     def test_bound_legacy_context_cannot_claim_complete_localization(self):
         with tempfile.TemporaryDirectory() as temporary:
             args = self.fixture(Path(temporary), ['be/src/functions/kernel.cpp'])

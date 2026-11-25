@@ -1,0 +1,129 @@
+{
+  "artifact_hashes": [
+    {
+      "case_id": "issue-51062-modulo-boundary",
+      "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "label_sha256": "900a35bdd7052bba4d031776b8c073ad35f35e65f87015f8e299343ac178993e",
+      "prediction_sha256": "b1a49e5f077ede160a53faaf1a9c62848f2826a637f71d4b54c0c80e1c923978"
+    },
+    {
+      "case_id": "issue-50939-numeric-date-cast",
+      "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+      "label_sha256": "a088c8592a302c798c1824a92036e4f99a2515ee40ed23ced81184e5c1261748",
+      "prediction_sha256": "2dde869dd076ca56990ef74f25196f8cc5aa81dbd17de82bbc97745bbc0af027"
+    }
+  ],
+  "baseline_version": "0.5.1",
+  "case_results": [
+    {
+      "allowed_files": [
+        "be/src/vec/functions/modulo.cpp"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-51062-modulo-boundary",
+      "compile_passed": true,
+      "context_production_files": 1,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "be_vectorized"
+      ],
+      "expected_layer": "be",
+      "localization_decision": "legacy_resolved",
+      "matched_root_cause_group": "be-vectorized-modulo",
+      "predicted_tests": [
+        "be/test/vec/function/function_arithmetic_test.cpp",
+        "be/test/vec/function/function_test_util.h",
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "required_test_precision": 0.333333,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/query_p0/sql_functions/math_functions/test_mod.groovy"
+      ],
+      "required_tests_exact": false,
+      "root_cause_group_recalled": true,
+      "split": "regression",
+      "targeted_regression_passed": true,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": true,
+      "worktree_unchanged_before_executor": true
+    },
+    {
+      "allowed_files": [
+        "be/src/vec/functions/function_cast.cpp",
+        "be/src/vec/functions/function_cast.h"
+      ],
+      "blocker_correct": true,
+      "case_id": "issue-50939-numeric-date-cast",
+      "compile_passed": true,
+      "context_production_files": 2,
+      "context_total_bytes": null,
+      "environment_ready": true,
+      "evaluation_domains": [
+        "be_vectorized"
+      ],
+      "expected_layer": "be",
+      "localization_decision": "legacy_resolved",
+      "matched_root_cause_group": "be-vectorized-date-cast",
+      "predicted_tests": [
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "required_test_precision": 1.0,
+      "required_test_recall": 1.0,
+      "required_tests": [
+        "regression-test/suites/correctness_p0/test_cast_date_decimal.groovy"
+      ],
+      "required_tests_exact": true,
+      "root_cause_group_recalled": true,
+      "split": "regression",
+      "targeted_regression_passed": true,
+      "unrelated_allowed_files": [],
+      "verification_status_correct": true,
+      "worktree_unchanged_before_executor": true
+    }
+  ],
+  "dataset_id": "doris-localization-regression-v1-historical-0.5.1",
+  "errors": [],
+  "evaluator_version": "2026-09-20-v1.6-replay-provenance",
+  "historical_patches_used_as_candidate_input": false,
+  "label_loading_order": "after_all_predictions_frozen",
+  "labels_exposed_to_candidate": false,
+  "metrics": {
+    "blocker_accuracy": 1.0,
+    "cases": 2,
+    "compile_observed_cases": 2,
+    "context_bytes_recorded_cases": 0,
+    "context_bytes_recorded_rate": 0.0,
+    "domains": {
+      "be_vectorized": {
+        "cases": 2,
+        "root_cause_group_recall": 1.0,
+        "unrelated_allowed_files": 0
+      }
+    },
+    "environment_ready_cases": 2,
+    "mean_context_bytes": null,
+    "pre_executor_immutability_rate": 1.0,
+    "ready_compile_pass_rate": 1.0,
+    "ready_regression_pass_rate": 1.0,
+    "regression_observed_cases": 2,
+    "required_tests_exact_rate": 0.5,
+    "root_cause_group_recall": 1.0,
+    "unrelated_allowed_files": 0,
+    "verification_status_accuracy": 1.0
+  },
+  "provenance": {
+    "control_plane_commits": [],
+    "control_plane_state_sha256": [],
+    "dataset_sha256": "afe5cd5138a3ff9cb69d1e93d03bae31b6d9f9ffc4422852f11e2039bb8f90ef",
+    "generator_versions": [],
+    "localization_rules_sha256": [],
+    "repository": {
+      "base_ref": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "project": "apache/doris"
+    }
+  },
+  "schema_version": "cirrodata.localization-evaluation-report/v1",
+  "status": "evaluated"
+}

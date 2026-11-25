@@ -9,7 +9,7 @@
 | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
 | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
 | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
-| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | 稳定 |
+| `build_repo_index.py` | `2026-11-16-v2.31-regression-support-roles` | 稳定 |
 | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
 | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
 | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
@@ -35,7 +35,7 @@
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
-| `release_readiness.py` | `2026-11-16-v4-investigation-quality-binding` | 稳定 |
+| `release_readiness.py` | `2026-11-22-v5-prospective-acceptance` | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 稳定 |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 稳定 |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | 稳定 |

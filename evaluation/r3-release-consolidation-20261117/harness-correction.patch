@@ -1,0 +1,44 @@
+diff --git a/evaluation/r3-release-consolidation-20261117/installed_probe.py b/evaluation/r3-release-consolidation-20261117/installed_probe.py
+index ca739e7b..0622a2de 100644
+--- a/evaluation/r3-release-consolidation-20261117/installed_probe.py
++++ b/evaluation/r3-release-consolidation-20261117/installed_probe.py
+@@ -18,13 +18,13 @@ def main():
+     env.update(PYTHONPATH=str(target),PYTHONDONTWRITEBYTECODE='1')
+     cli=[str(target/'bin/cirrodata-skills')];commands=[]
+     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+-    def run(argv,name):
++    def run(argv,name,*,parse_json=True):
+         start=time.monotonic();r=subprocess.run(argv,cwd=out,env=env,text=True,capture_output=True)
+         (out/(name+'.stdout')).write_text(r.stdout);(out/(name+'.stderr')).write_text(r.stderr)
+         commands.append(dict(command=argv,cwd=str(out),returncode=r.returncode,seconds=time.monotonic()-start))
+         (out/'commands.json').write_text(json.dumps(commands,indent=2)+'\n')
+         if r.returncode:raise RuntimeError(name+' failed; raw output preserved')
+-        return json.loads(r.stdout) if r.stdout.strip() else None
++        return json.loads(r.stdout) if parse_json and r.stdout.strip() else None
+     installed=Path(run(cli+['root','--json'],'root')['root'])
+     assert installed.is_relative_to(target) and not (installed/'evaluation').exists()
+     repo=out/'synthetic-repo';repo.mkdir()
+@@ -51,10 +51,12 @@ def main():
+     # Import only installed scripts to create the same bound index as the CLI.
+     helper=out/'index.py';helper.write_text('''import json,sys
+ from pathlib import Path
+-sys.path.append(sys.argv[1])
++sys.path.insert(0,sys.argv[1])
+ import cirrodata_skills
+-from scripts.build_repo_index import build_index
++import scripts.build_repo_index as index_module
++build_index = index_module.build_index
+ assert Path(cirrodata_skills.__file__).resolve().is_relative_to(Path(sys.argv[4]))
++assert Path(index_module.__file__).resolve().is_relative_to(Path(sys.argv[1]))
+ print(json.dumps(build_index(Path(sys.argv[2]),Path(sys.argv[3]),512,False,[],True)))
+ ''')
+     run([sys.executable,'-B',str(helper),str(installed),str(repo),str(out/'index'),str(target)],'index')
+@@ -63,7 +65,7 @@ print(json.dumps(build_index(Path(sys.argv[2]),Path(sys.argv[3]),512,False,[],Tr
+         'description':'Wrong function result','reproduction':{'sql':'select review_value(1);'},
+         'source_policy':{'labels_available':False,'historical_patch_available':False}}))
+     run(cli+['bootstrap','--workspace',str(workspace),'--run-id',cid,'--repo',str(repo),
+-        '--base-ref','HEAD','--query','Wrong function result','--evidence',str(inp)],'bootstrap')
++        '--base-ref','HEAD','--query','Wrong function result','--evidence',str(inp)],'bootstrap',parse_json=False)
+     common=['--workspace',str(workspace),'--run-id',cid]
+     report=run(cli+['replay','investigate-v2',*common,'--index-dir',str(out/'index')],'initial')
+     origin=inp.parent/'source-report.json';origin.write_text(json.dumps(report,indent=2)+'\n')

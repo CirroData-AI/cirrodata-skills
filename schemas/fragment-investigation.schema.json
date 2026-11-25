@@ -22,7 +22,11 @@
     "producer_sha256"
   ],
   "properties": {
-    "cache_read_bytes": {"type": "integer", "minimum": 0, "maximum": 8388608},
+    "cache_read_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8388608
+    },
     "schema_version": {
       "const": "cirrodata.fragment-investigation/v1"
     },
@@ -119,6 +123,87 @@
           },
           "reused": {
             "type": "boolean"
+          },
+          "locator": {
+            "type": "object",
+            "required": [
+              "kind",
+              "candidate_count",
+              "candidate_count_is_lower_bound",
+              "selected_occurrence",
+              "header_line",
+              "symbol_line",
+              "overload_resolution"
+            ],
+            "properties": {
+              "kind": {
+                "const": "groovy_declaration"
+              },
+              "candidate_count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65
+              },
+              "candidate_count_is_lower_bound": {
+                "type": "boolean"
+              },
+              "selected_occurrence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "header_line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "symbol_line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "overload_resolution": {
+                "const": "not_verified"
+              },
+              "declaration_count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65
+              },
+              "parameter_hints_applied": {
+                "type": "array",
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "index",
+                    "written_type"
+                  ],
+                  "properties": {
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 15
+                    },
+                    "written_type": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "parameter_hint_resolution": {
+                "const": "exact_written_types_only_not_type_resolution"
+              },
+              "parameter_hint_result": {
+                "enum": [
+                  "no_hints",
+                  "exact_written_match",
+                  "no_exact_written_match_all_candidates_retained"
+                ]
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false

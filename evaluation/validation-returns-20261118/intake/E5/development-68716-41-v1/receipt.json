@@ -1,0 +1,52 @@
+{
+  "format": "independent-use-intake/v1",
+  "status": "actual_use_export_validated_pending_usefulness_review",
+  "packet": {
+    "path": "evaluation/validation-execution-20261118-v1/packet/E5-trial/packet.json",
+    "sha256": "10a8c5c310bee4a555fc9614fb8613927bb72a0c1b90cbf6f50ade0da5829955"
+  },
+  "candidate_commit": "d20e7c7b38d48bd4ff72fce47faa269d85c2be87",
+  "case_id": "development-68716-41-v1",
+  "operator": "gaotianpeng",
+  "reflection": {
+    "operator": "gaotianpeng",
+    "conclusion": "insufficient",
+    "supported": "One bounded read surfaced HashDistributionInfo.java, which is irrelevant to the substring_index constant-folding vs BE divergence. The tool's proposal engine selected an unrelated distribution-metadata class as a candidate owner.",
+    "counterevidence": "HashDistributionInfo only models distribution columns/type checks; it has no substring_index, constant folding, or string-split logic, so it cannot own the reported wrong-result divergence.",
+    "competing_explanations": "The divergence likely sits in the FE fold-constant path versus BE substring_index execution (function_cast / string functions); not reachable from the surfaced candidate within the read budget.",
+    "stop_reason": "Stopped after one fragment read because the surfaced candidate was irrelevant and no substring_index-relevant proposal appeared among the remaining generated questions.",
+    "human_minutes": 12,
+    "manual_interventions": [
+      "selected proposal 42202e13 (input-to-output responsibility) explicitly",
+      "wrote one caller assessment"
+    ],
+    "usefulness": "not_useful",
+    "finished_at_utc": "2026-11-18T04:00:00Z"
+  },
+  "costs": {
+    "initial_git_bytes": 261642,
+    "initial_index_metadata_bytes": 63652246,
+    "fragment_git_bytes": 5998,
+    "fragment_cache_bytes": 0,
+    "fragment_unreported_read_bytes": 0,
+    "returned_excerpt_bytes": 4766,
+    "fragment_attempts_including_failed": 1,
+    "cli_stdout_bytes": 428066,
+    "human_minutes": 12,
+    "unmeasured": [
+      "full binding/hash verification filesystem IO",
+      "unreported human activity"
+    ]
+  },
+  "identity_basis": "explicit human declaration, not cryptographic identity verification",
+  "formal_quality_approved": false,
+  "required_test_authority": false,
+  "release_ready": false,
+  "export": {
+    "path": "evaluation/validation-returns-20261118/intake/E5/development-68716-41-v1/export-artifacts/export.json",
+    "sha256": "a94076c5237f169acf03b50f8d54593c66d3633a9c7d6e3171d483182184bfda"
+  },
+  "completed_reads": 1,
+  "failed_read_attempts": 0,
+  "failed_commands": []
+}

@@ -1,0 +1,22 @@
+文件：fold_constant_nullable.groovy
+
+分类：无关
+
+源码行号与理由：
+
+第 124 行 testFoldConst("SELECT Mod(NULL, NULL)") 是本文件唯一一处出现取模函数。它测试的是 Mod 在 NULL 入参下的常量折叠可空性（NULL 传播），与 #51062 报告的行为无关。
+
+#51062 的缺陷是「最小有符号 INT 值除以 -1 触发有符号除法溢出、向量化取模抛 INVALID_ARGUMENT」，即 MOD(CAST(-2147483648 AS INT), CAST(-1 AS TINYINT)) 这一具体边界值。要解释、验证或区分该行为，测试必须用 -2147483648 与 -1 作实参，覆盖 throw_if_division_leads_to_FPE 分支（或修复后应返回 0 的分支）。
+
+本文件里：
+1. 只出现 Mod(NULL, NULL)，两个参数都是 NULL，从不进入有符号除法溢出的代码路径，返回 NULL 是空值传播的正常结果，既不触发也不会捕捉该边界缺陷；
+2. 通篇是各函数「NULL 入参可空性」的折叠用例（如 Pmod(NULL, NULL)、Fmod(NULL, NULL)、Divide(NULL, NULL) 等），不涉及任何具体边界数值；
+3. 没有 min-INT、-1、-2147483648 等任何与报告相关的边界字面量。
+
+仅凭函数名 Mod 出现在一个 NULL 入参用例里，不足以构成解释、验证或区分该取模边界行为的证据。故判无关。
+
+审查者和 UTC 日期：gaotianpeng，2026-11-18
+
+是否参与该例定位或规则修改：否
+
+作结论前是否看过预测排名：否

@@ -17,12 +17,36 @@ def parts(value):
     return tokens | {t[:-1] for t in tokens if len(t) > 4 and t.endswith('s') and not t.endswith('ss')}
 
 
+def sample_entry_targets(ordered, limit=4):
+    """Preserve explicit focus, then span written targets rather than a prefix.
+
+    Sampling changes inspection opportunity only. The same four-target cap,
+    qualified-type verification and unresolved dispatch semantics still apply.
+    """
+    def span(rows, slots):
+        if slots <= 0:
+            return []
+        if len(rows) <= slots:
+            return rows
+        if slots == 1:
+            return rows[:1]
+        return [rows[i * (len(rows) - 1) // (slots - 1)] for i in range(slots)]
+    selected = []
+    for focused in (True, False):
+        rows = [r for r in ordered if r['focus_match'] == focused]
+        for priority in sorted({r.get('navigation_priority', 0) for r in rows}):
+            group = [r for r in rows if r.get('navigation_priority', 0) == priority]
+            selected.extend(span(group, limit - len(selected)))
+    return selected
+
+
 class BusinessSymbols:
     """Read one already-bound metadata file; source reads keep their old budget."""
     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
         binding = validate_index(repo, index, baseline)
         require_scoped_ranking(binding)
         self.index_binding = binding
+        self.qualified_type_paths = {}
         path = index / 'symbols.jsonl'
         if path.stat().st_size > 64 * 1024 * 1024:
             raise IndexBindingError('BUSINESS_SYMBOL_BUDGET: symbol metadata exceeds 64 MiB')
@@ -179,12 +203,19 @@ class BusinessSymbols:
             evidence['gaps'].append('signature_user_candidate_limit')
         if explicit_focus:
             evidence['entry_seed_basis'] = 'explicit_description_type_and_override_body_identifier_not_dispatch'
-        result, thrown = [], []
+        result, thrown, indexed_rejections = [], [], []
         focus = set(candidate.get('declared_focus_terms', []))
         for receiver in [*evidence['parents'], *evidence['receivers'], *evidence.get('inherited_parent_candidates', [])]:
             for target in self.classes.get(receiver['target_type'], []):
                 if (target.get('language') != 'java' or target['path'] == source_path
                         or test_path(target['path'])):
+                    continue
+                known = getattr(self, 'qualified_type_paths', {}).get(receiver['target_qualified_name'])
+                if known is not None and target['path'] not in known:
+                    indexed_rejections.append({'path': target['path'], 'symbol': receiver['target_type'],
+                        'expected_qualified_name': receiver['target_qualified_name'],
+                        'status': 'indexed_qualified_declaration_in_other_file_not_semantic_counterevidence',
+                        'body_read': False, 'necessary_companion': False})
                     continue
                 record = {'path': target['path'], 'symbol': receiver['target_type'],
                     'target_line': target['line'], 'source_method': receiver.get('source_method', candidate['indexed_type']),
@@ -198,12 +229,22 @@ class BusinessSymbols:
                     **({'inherited_call_candidates': receiver['inherited_call_candidates']}
                        if receiver.get('inherited_call_candidates') else {}),
                     'receiver_binding': receiver.get('receiver_binding', 'declared_parent_type'),
+                    **({'receiver_binding_evidence': receiver['receiver_binding_evidence']}
+                       if receiver.get('receiver_binding_evidence') else {}),
                     'expected_qualified_name': receiver['target_qualified_name'],
                     'confidence': 'written_receiver_type_candidate' if 'member' in receiver else 'declared_parent_type_candidate',
                     'receiver_and_override_resolution': 'not_evaluated',
                     'target_body_and_import_match': 'review_required',
                     'necessary_companion': False,
                     'focus_match': bool(parts(receiver['target_type']) & focus)}
+                if 'member' not in receiver and not receiver.get('explicit_super_calls'):
+                    # Inheritance alone adds a follow-up candidate, not a
+                    # written call into the parent. Missing local members keep
+                    # this candidate eligible, without resolving ownership.
+                    record['passive_parent_candidate'] = True
+                record['navigation_priority'] = (1 if record.get('passive_parent_candidate') else
+                    2 if record.get('receiver_binding_evidence', [record['receiver_binding']])
+                         == ['explicit_imported_type'] else 0)
                 if receiver.get('deferred_reason') in ('inherited_member_ownership_not_resolved',
                                                        'interface_declaration_not_business_implementation'):
                     record['deferred_reason'] = receiver['deferred_reason']
@@ -227,6 +268,13 @@ class BusinessSymbols:
                 unique[key] = record
                 continue
             previous = unique[key]
+            previous['navigation_priority'] = min(previous['navigation_priority'], record['navigation_priority'])
+            if previous['navigation_priority'] == 0:
+                previous.pop('passive_parent_candidate', None)
+            bindings = set(previous.get('receiver_binding_evidence', [previous['receiver_binding']]))
+            bindings.update(record.get('receiver_binding_evidence', [record['receiver_binding']]))
+            if len(bindings) > 1:
+                previous['receiver_binding_evidence'] = sorted(bindings)
             prior_members = set(previous['referenced_members'])
             members = sorted(set(previous['referenced_members']) | set(record['referenced_members']))
             member_truncated |= len(members) > 8
@@ -257,7 +305,11 @@ class BusinessSymbols:
                     requests[name] = merged[:8]
             previous['source_line'] = min(previous['source_line'], record['source_line'])
         ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
-        deferred = ordered[4:] + sorted(thrown, key=lambda r: (r['source_line'], r['path']))
+        selected = sample_entry_targets(ordered)
+        evidence['indexed_qualified_type_rejections'] = indexed_rejections[:16]
+        evidence['indexed_qualified_type_rejections_truncated'] = len(indexed_rejections) > 16
+        evidence['companion_selection_policy'] = 'explicit_focus_then_navigation_priority_and_written_span/v2'
+        deferred = [r for r in ordered if r not in selected] + sorted(thrown, key=lambda r: (r['source_line'], r['path']))
         if deferred:
             evidence['deferred_type_candidates'] = deferred[:12]
             evidence['deferred_type_candidates_status'] = 'metadata_only_not_body_inspected_not_necessary_companions'
@@ -267,7 +319,7 @@ class BusinessSymbols:
             evidence['gaps'].append('inherited_member_ownership_deferred_not_dispatch_proof')
         if any(r.get('deferred_reason') == 'interface_declaration_not_business_implementation' for r in thrown):
             evidence['gaps'].append('interface_declarations_deferred_not_business_implementation')
-        return evidence, ordered[:4], len(ordered) > 4 or member_truncated or len(deferred) > 12
+        return evidence, selected, len(ordered) > 4 or member_truncated or len(deferred) > 12
 
     def accessor_companions(self, text, source_path):
         """Compare declared producer/consumer names; never assert data flow."""

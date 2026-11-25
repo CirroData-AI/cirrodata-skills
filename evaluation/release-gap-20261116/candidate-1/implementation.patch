@@ -1,0 +1,198 @@
+diff --git a/cirrodata_skills/business_navigation.py b/cirrodata_skills/business_navigation.py
+index 6c0c60e6..8b130b34 100644
+--- a/cirrodata_skills/business_navigation.py
++++ b/cirrodata_skills/business_navigation.py
+@@ -17,6 +17,24 @@ def parts(value):
+     return tokens | {t[:-1] for t in tokens if len(t) > 4 and t.endswith('s') and not t.endswith('ss')}
+ 
+ 
++def sample_entry_targets(ordered, limit=4):
++    """Preserve explicit focus, then span written targets rather than a prefix.
++
++    Sampling changes inspection opportunity only. The same four-target cap,
++    qualified-type verification and unresolved dispatch semantics still apply.
++    """
++    def span(rows, slots):
++        if slots <= 0:
++            return []
++        if len(rows) <= slots:
++            return rows
++        if slots == 1:
++            return rows[:1]
++        return [rows[i * (len(rows) - 1) // (slots - 1)] for i in range(slots)]
++    focused = span([r for r in ordered if r['focus_match']], limit)
++    return focused + span([r for r in ordered if not r['focus_match']], limit - len(focused))
++
++
+ class BusinessSymbols:
+     """Read one already-bound metadata file; source reads keep their old budget."""
+     def __init__(self, repo: Path, index: Path, baseline: str, features: dict):
+@@ -257,7 +275,9 @@ class BusinessSymbols:
+                     requests[name] = merged[:8]
+             previous['source_line'] = min(previous['source_line'], record['source_line'])
+         ordered = sorted(unique.values(), key=lambda r: (not r['focus_match'], r['source_line'], r['path']))
+-        deferred = ordered[4:] + sorted(thrown, key=lambda r: (r['source_line'], r['path']))
++        selected = sample_entry_targets(ordered)
++        evidence['companion_selection_policy'] = 'explicit_focus_then_written_span/v1'
++        deferred = [r for r in ordered if r not in selected] + sorted(thrown, key=lambda r: (r['source_line'], r['path']))
+         if deferred:
+             evidence['deferred_type_candidates'] = deferred[:12]
+             evidence['deferred_type_candidates_status'] = 'metadata_only_not_body_inspected_not_necessary_companions'
+@@ -267,7 +287,7 @@ class BusinessSymbols:
+             evidence['gaps'].append('inherited_member_ownership_deferred_not_dispatch_proof')
+         if any(r.get('deferred_reason') == 'interface_declaration_not_business_implementation' for r in thrown):
+             evidence['gaps'].append('interface_declarations_deferred_not_business_implementation')
+-        return evidence, ordered[:4], len(ordered) > 4 or member_truncated or len(deferred) > 12
++        return evidence, selected, len(ordered) > 4 or member_truncated or len(deferred) > 12
+ 
+     def accessor_companions(self, text, source_path):
+         """Compare declared producer/consumer names; never assert data flow."""
+diff --git a/cirrodata_skills/file_roles.py b/cirrodata_skills/file_roles.py
+index c545873a..798a8444 100644
+--- a/cirrodata_skills/file_roles.py
++++ b/cirrodata_skills/file_roles.py
+@@ -2,7 +2,7 @@
+ from pathlib import PurePosixPath
+ import re
+ 
+-ROLE_POLICY = 'repository-file-roles/v1'
++ROLE_POLICY = 'repository-file-roles/v2'
+ 
+ 
+ def file_role(path: str) -> str:
+@@ -13,6 +13,8 @@ def file_role(path: str) -> str:
+         return 'test_framework'
+     if lower[:2] == ('regression-test', 'data'):
+         return 'test_golden'
++    if lower[:1] == ('regression-test',) and lower[:2] != ('regression-test', 'suites'):
++        return 'test_framework'
+     in_tests = bool({'test', 'tests', 'pytest'} & set(lower)) or lower[:2] == ('regression-test', 'suites')
+     named_test = bool(re.search(r'(^|[_-])test([_.-]|$)', name, re.I)
+                       or re.search(r'Test\.(java|cpp|cc|py)$', name))
+diff --git a/scripts/VERSIONS.md b/scripts/VERSIONS.md
+index c317e158..ad96d70e 100644
+--- a/scripts/VERSIONS.md
++++ b/scripts/VERSIONS.md
+@@ -9,7 +9,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | Stable |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | Stable |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | Stable |
+-| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | Stable |
++| `build_repo_index.py` | `2026-11-16-v2.31-regression-support-roles` | Stable |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | Stable |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | Stable |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | Stable |
+diff --git a/scripts/VERSIONS.zh-CN.md b/scripts/VERSIONS.zh-CN.md
+index 50f19cf7..cfdcb70d 100644
+--- a/scripts/VERSIONS.zh-CN.md
++++ b/scripts/VERSIONS.zh-CN.md
+@@ -9,7 +9,7 @@
+ | `artifact_metadata.py` | `2026-07-15-v1.1-yaml-lineage` | 稳定 |
+ | `build_history_index.py` | `2026-07-01-v1-history-cochange-index` | 稳定 |
+ | `build_release_manifest.py` | `2026-10-21-v2-candidate-fingerprint` | 稳定 |
+-| `build_repo_index.py` | `2026-11-15-v2.30-consistent-file-roles` | 稳定 |
++| `build_repo_index.py` | `2026-11-16-v2.31-regression-support-roles` | 稳定 |
+ | `candidate_cycle.py` | `2026-08-31-v1.1-classified-single-pre-execution-repair` | 稳定 |
+ | `candidate_failure_contract.py` | `2026-10-27-v1.3-reviewed-assertion-failures` | 稳定 |
+ | `candidate_quality_gate.py` | `2026-10-30-v2.9-conditional-golden-order` | 稳定 |
+diff --git a/scripts/build_repo_index.py b/scripts/build_repo_index.py
+index d9a24043..da64997e 100644
+--- a/scripts/build_repo_index.py
++++ b/scripts/build_repo_index.py
+@@ -42,7 +42,7 @@ from dataclasses import asdict, dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+ 
+-VERSION = "2026-11-15-v2.30-consistent-file-roles"
++VERSION = "2026-11-16-v2.31-regression-support-roles"
+ DEFAULT_OUTPUT_DIR = ".generated/repo-index"
+ 
+ IGNORE_DIR_PARTS = {
+diff --git a/tests/test_companion_sampling.py b/tests/test_companion_sampling.py
+new file mode 100644
+index 00000000..4d813769
+--- /dev/null
++++ b/tests/test_companion_sampling.py
+@@ -0,0 +1,38 @@
++from types import SimpleNamespace
++import unittest
++
++from cirrodata_skills.business_navigation import BusinessSymbols
++
++
++class CompanionSamplingTest(unittest.TestCase):
++    def entry(self, count, focus=()):
++        names=[f'Rule{chr(65+i)}' for i in range(count)]
++        fake=SimpleNamespace(classes={name:[{'name':name,'path':f'rules/{name}.java',
++            'kind':'class','language':'java','line':1,'signature':f'class {name}'}] for name in names},
++            declared_functions={})
++        text='package engine;\n'+''.join(f'import rules.{n};\n' for n in names)+(
++            'class WidgetCommand {\n @Override public void run() {\n')+''.join(
++            f'  new {n}();\n' for n in names)+' }\n}'
++        candidate={'operation_id':'unmapped_description_declared_type','indexed_type':'WidgetCommand',
++            'statement_name_compounds':[['show','widget']],'declared_focus_terms':list(focus)}
++        return BusinessSymbols.entry_companions(fake,text,'engine/WidgetCommand.java',candidate)
++
++    def test_late_written_constructor_survives_without_increasing_four_target_limit(self):
++        evidence,selected,truncated=self.entry(7)
++        self.assertEqual(4,len(selected));self.assertTrue(truncated)
++        names={r['symbol'] for r in selected}
++        self.assertIn('RuleA',names);self.assertIn('RuleG',names)
++        deferred={r['symbol'] for r in evidence['deferred_type_candidates']}
++        self.assertFalse(names & deferred)
++        self.assertEqual(7,len(names|deferred))
++        self.assertTrue(all(r['necessary_companion'] is False for r in selected))
++
++    def test_small_candidate_set_retains_original_order_and_no_fabricated_target(self):
++        _,selected,truncated=self.entry(3)
++        self.assertEqual(['RuleA','RuleB','RuleC'],[r['symbol'] for r in selected])
++        self.assertFalse(truncated)
++
++    def test_explicit_focus_keeps_priority_while_other_sources_retain_span(self):
++        _,selected,_=self.entry(7,('b',))
++        self.assertEqual('RuleB',selected[0]['symbol'])
++        self.assertIn('RuleG',{r['symbol'] for r in selected})
+diff --git a/tests/test_deferred_source_navigation.py b/tests/test_deferred_source_navigation.py
+index 2af82b8d..2d0942e3 100644
+--- a/tests/test_deferred_source_navigation.py
++++ b/tests/test_deferred_source_navigation.py
+@@ -144,7 +144,13 @@ class ShowNebulasCommand {
+                             for name in ('NoiseA', 'NoiseB', 'NoiseC', 'NoiseD', 'ResolvedFields')})
+             report = business_tests.BusinessNavigationTest().report(directory, 'Nebula visibility is wrong', 'SHOW NEBULAS;', sources)
+             questions = report['budget']['hypothesis_schedule']['query_proposals']
+-            selected = next(q for q in questions if q['path'] == 'rules/ResolvedFields.java')
++            # The late target may already have been read by bounded span
++            # sampling. Exercise the real deferred queue, not a fixed prefix.
++            selected = next(q for q in questions if q['path'].startswith('rules/')
++                and q.get('written_dependency', {}).get('target_initial_read_status') == 'not_read')
++            target = Path(selected['path']).stem
++            self.assertNotIn(selected['path'], [r['path'] for r in report['files']
++                if r['inspection_status'] == 'inspected_lexically'])
+             self.assertEqual(LINE_VERSION, selected['fragment_request']['schema_version'])
+             workspace = Path(directory) / 'workspace'
+             self.assertTrue((workspace / 'runs/business').is_dir())
+@@ -153,7 +159,7 @@ class ShowNebulasCommand {
+             prepared = prepare_proposal(workspace, 'business', source, sha256_file(source), selected['id'])
+             plan = append_action(workspace, 'business', Path(prepared['action_request']))
+             read = inspect_next(workspace, 'business', Path(prepared['fragment_request']))
+-            self.assertIn('ResolvedFields', read['report']['fragments'][0]['text'])
++            self.assertIn(target, read['report']['fragments'][0]['text'])
+             assessment = source.parent / 'assessment.json'
+             assessment.write_text(json.dumps({'outcome': 'inconclusive', 'observation': 'Declaration only, responsibility unknown.',
+                 'fragment_report_sha256': read['sha256']}))
+diff --git a/tests/test_file_roles.py b/tests/test_file_roles.py
+index 6af7ab86..5b80b5d2 100644
+--- a/tests/test_file_roles.py
++++ b/tests/test_file_roles.py
+@@ -16,6 +16,11 @@ class FileRolesTest(unittest.TestCase):
+                  'regression-test/suites/math/value.groovy': 'test',
+                  'regression-test/data/math/value.out': 'test_golden',
+                  'regression-test/framework/src/Suite.groovy': 'test_framework',
++                 'regression-test/java-udf-src/src/main/java/demo/MySum.java': 'test_framework',
++                 'regression-test/plugins/fixture.cpp': 'test_framework',
++                 'regression-test/tools/generate.py': 'test_framework',
++                 'engine/java-udf-src/src/main/java/demo/MySum.java': 'source',
++                 'src/regression-test/Fixture.java': 'source',
+                  'pytest/lib/client.py': 'test_framework',
+                  'src/latest/Value.java': 'source', 'tools/migrate.sql': 'source',
+                  'src/pipeline.groovy': 'source', 'src/Contest.java': 'source'}

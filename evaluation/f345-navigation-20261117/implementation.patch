@@ -1,0 +1,713 @@
+diff --git a/cirrodata_skills/fragment_requests.py b/cirrodata_skills/fragment_requests.py
+index 8605c594..88b757c0 100644
+--- a/cirrodata_skills/fragment_requests.py
++++ b/cirrodata_skills/fragment_requests.py
+@@ -20,7 +20,8 @@ def validate_request(request):
+     for item in request['fragments']:
+         keys = {'path', 'length', 'terms'} | ({'line_start', 'anchor_symbol', 'blob_id'} if line_mode else
+             {'match_term', 'occurrence', 'blob_id'} if match_mode else {'offset'})
+-        if not isinstance(item, dict) or set(item) != keys:
++        optional = {'match_kind', 'parameter_hints'} if match_mode else set()
++        if not isinstance(item, dict) or not keys <= set(item) or set(item) - keys - optional:
+             raise QualificationError('invalid fragment fields')
+         path, length, terms = item['path'], item['length'], item['terms']
+         if not isinstance(path, str) or not path:
+@@ -41,16 +42,30 @@ def validate_request(request):
+                     or type(item['occurrence']) is not int or not 1 <= item['occurrence'] <= 64
+                     or not isinstance(item['blob_id'], str) or not re.fullmatch('[0-9a-f]{40}', item['blob_id'])):
+                 raise QualificationError('invalid exact blob/text locator')
++            if 'match_kind' in item and (item['match_kind'] != 'groovy_declaration'
++                                         or pure.suffix != '.groovy'):
++                raise QualificationError('unsupported declaration locator kind or language')
++            if 'parameter_hints' in item:
++                hints = item['parameter_hints']
++                if (item.get('match_kind') != 'groovy_declaration' or not isinstance(hints, list)
++                        or not 1 <= len(hints) <= 16
++                        or any(not isinstance(h, dict) or set(h) != {'index', 'written_type'}
++                               or type(h['index']) is not int or not 0 <= h['index'] < 16
++                               or not isinstance(h['written_type'], str) or not 1 <= len(h['written_type']) <= 80
++                               or any(not p.isidentifier() for p in h['written_type'].split('.')) for h in hints)
++                        or len({h['index'] for h in hints}) != len(hints)):
++                    raise QualificationError('invalid exact written parameter hints')
+         elif type(item['offset']) is not int or item['offset'] < 0:
+             raise QualificationError('unsafe fragment range or symbol terms')
+     return line_mode
+ 
+ 
+-def match_offset(raw, item):
++def match_offset(raw, item, *, diagnostics=None):
+     """Locate literal text (including SQL strings) in an already charged blob.
+ 
+-    This is not a code/declaration anchor or assertion proof. Comments are
+-    excluded; repeated matches require an explicit bounded occurrence number.
++    Literal mode excludes comments and requires a bounded occurrence. The
++    opt-in Groovy mode selects lexical declarations, retaining ambiguity;
++    neither mode proves dispatch, execution or assertion coverage.
+     """
+     from .source_clues import TOKENS
+     if item['path'].endswith(('.groovy', '.sql')):
+@@ -59,6 +74,33 @@ def match_offset(raw, item):
+         text = raw.decode('utf-8')
+     except UnicodeDecodeError as exc:
+         raise QualificationError('text locator requires UTF-8 source') from exc
++    if item.get('match_kind') == 'groovy_declaration':
++        from .groovy_body_navigation import declaration_locations
++        declarations = declaration_locations(text, item['match_term'])
++        hints = item.get('parameter_hints', [])
++        choices = [c for c in declarations[:64] if all(c['formal_parameters'] is not None
++            and h['index'] < len(c['formal_parameters'])
++            and c['formal_parameters'][h['index']]['written_type'] == h['written_type'] for h in hints)]
++        hint_result = 'exact_written_match' if hints and choices else 'no_hints'
++        if hints and not choices:
++            choices = declarations[:64]
++            hint_result = 'no_exact_written_match_all_candidates_retained'
++        if item['occurrence'] > min(64, len(choices)):
++            raise QualificationError('declaration locator occurrence absent outside comments/strings')
++        selected = choices[item['occurrence'] - 1]
++        start = text.rfind('\n', 0, selected['header_start']) + 1
++        if len(text[start:selected['symbol_start'] + len(item['match_term'])].encode()) > item['length']:
++            raise QualificationError('declaration header outside requested excerpt length')
++        if diagnostics is not None:
++            diagnostics.update(kind='groovy_declaration', candidate_count=len(choices),
++                candidate_count_is_lower_bound=len(declarations) > 64, selected_occurrence=item['occurrence'],
++                declaration_count=len(declarations), parameter_hints_applied=hints,
++                parameter_hint_resolution='exact_written_types_only_not_type_resolution',
++                parameter_hint_result=hint_result,
++                header_line=text.count('\n', 0, start) + 1,
++                symbol_line=text.count('\n', 0, selected['symbol_start']) + 1,
++                overload_resolution='not_verified')
++        return len(text[:start].encode())
+     masked = TOKENS.sub(lambda m: re.sub(r'[^\n]', ' ', m.group())
+                         if m.lastgroup == 'comment' else m.group(), text)
+     matches = re.finditer(r'\b' + re.escape(item['match_term']) + r'\b', masked, re.I)
+diff --git a/cirrodata_skills/groovy_body_navigation.py b/cirrodata_skills/groovy_body_navigation.py
+index 0ca023c7..b580d508 100644
+--- a/cirrodata_skills/groovy_body_navigation.py
++++ b/cirrodata_skills/groovy_body_navigation.py
+@@ -7,17 +7,12 @@ from .helper_call_evidence import arguments
+ from .java_written_types import formal_types
+ 
+ 
+-def declaration_facts(text, symbol, line, *, language='.groovy'):
+-    if not symbol.isidentifier() or type(line) is not int or line < 1:
+-        raise ValueError('exact declaration symbol and line required')
+-    if language not in ('.groovy', '.java'):
+-        raise ValueError('written method facts require Java or Groovy source')
+-    code = masked_code(text, language)
+-    candidates = []
++def _headers(text, code, symbol, line=None):
+     for match in re.finditer(r'(?m)^[ \t]*(?:(?:public|private|protected|static|final|synchronized)\s+)*'
+             r'(?:<[^;{}()]{1,256}>\s*)?[A-Za-z_][\w.<>?, \[\]]*?\s+'
+             r'(' + re.escape(symbol) + r')\s*\(', code):
+-        if text.count('\n', 0, match.start(1)) + 1 != line or match.group().lstrip().split()[0] in RESERVED:
++        if ((line is not None and text.count('\n', 0, match.start(1)) + 1 != line)
++                or match.group().lstrip().split()[0] in RESERVED):
+             continue
+         parsed = arguments(text, match.end() - 1)
+         if parsed is None:
+@@ -25,7 +20,25 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
+         parameters, closing = parsed
+         following = re.match(r'\s*(?:throws\s+[\w., ]+)?\s*\{', code[closing + 1:])
+         if following:
+-            candidates.append((match, parameters, closing + 1 + following.end() - 1))
++            yield match, parameters, closing + 1 + following.end() - 1
++
++
++def declaration_locations(text, symbol):
++    """At most 65 lexical headers in already charged Groovy text; no dispatch."""
++    from itertools import islice
++    code = masked_code(text, '.groovy')
++    return [{'header_start': match.start(), 'symbol_start': match.start(1),
++             'formal_parameters': formal_types(text[match.start():opening])}
++            for match, _, opening in islice(_headers(text, code, symbol), 65)]
++
++
++def declaration_facts(text, symbol, line, *, language='.groovy'):
++    if not symbol.isidentifier() or type(line) is not int or line < 1:
++        raise ValueError('exact declaration symbol and line required')
++    if language not in ('.groovy', '.java'):
++        raise ValueError('written method facts require Java or Groovy source')
++    code = masked_code(text, language)
++    candidates = list(_headers(text, code, symbol, line))
+     if len(candidates) != 1:
+         return {'status': 'declaration_missing_or_ambiguous', 'required_test_authority': False}
+     declaration, parameters, opening = candidates[0]
+@@ -43,7 +56,7 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
+     from .written_branch_context import branch_regions, call_context
+     regions, branch_gaps = branch_regions(code, opening + 1, end)
+     calls = []
+-    direct = list(re.finditer(r'(?<![\w.$])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,2})\s*\(', body))
++    direct = list(re.finditer(r'(?<![\w.$])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,7})\s*\(', body))
+     shapes = [(m.start(), m.end(), m[1], False) for m in direct]
+     for match in re.finditer(r'\.\s*([A-Za-z_]\w*)\s*\(', body):
+         if not any(m.start() <= match.start() < m.end() for m in direct):
+@@ -81,6 +94,7 @@ def declaration_facts(text, symbol, line, *, language='.groovy'):
+         'formal_parameters': formal_types(text[declaration.start():opening]),
+         'formal_binding': 'fixed_written_types_only_defaults_and_varargs_unresolved',
+         'calls': calls[:16], 'calls_truncated': len(calls) > 16,
++        'written_name_parts_limit': 8,
+         'control_branches': branches[:16], 'control_branches_truncated': len(branches) > 16,
+         'written_branch_regions': regions, 'written_branch_gaps': branch_gaps,
+         'branch_context_scope': 'braced_if_else_only_other_control_flow_unresolved',
+diff --git a/cirrodata_skills/helper_continuations.py b/cirrodata_skills/helper_continuations.py
+index a4d40203..ccb852e3 100644
+--- a/cirrodata_skills/helper_continuations.py
++++ b/cirrodata_skills/helper_continuations.py
+@@ -46,6 +46,17 @@ class DeclarationLookup:
+         return self._files
+ 
+ 
++def written_type_hints(facts, call, positions):
++    """Exact source formal spellings only, never runtime types or alias lookup."""
++    types = {p['name']: p['written_type'] for p in facts.get('formal_parameters') or []}
++    hints = []
++    for position in positions:
++        value = types.get(call['argument_identifiers'][position])
++        if isinstance(value, str) and len(value) <= 80 and all(p.isidentifier() for p in value.split('.')):
++            hints.append({'index': position, 'written_type': value})
++    return hints
++
++
+ def declaration_catalog(declarations, bound_files, *, indexed_files=()):
+     """Reuse the already loaded index and exact blobs already bound this pass.
+ 
+@@ -127,13 +138,25 @@ def declaration_question(original, target, invocations, *, source_path, source_b
+     if 'line' not in target:
+         q['fragment_request'] = dict(schema_version=MATCH_VERSION, fragments=[dict(
+             path=target['path'], blob_id=target['blob_id'], match_term=name, occurrence=1,
+-            length=8192, terms=[name])])
++            match_kind='groovy_declaration', length=8192, terms=[name])])
++        if target.get('parameter_hints'):
++            q['fragment_request']['fragments'][0]['parameter_hints'] = target['parameter_hints']
++            q['written_dependency']['written_parameter_type_hints'] = target['parameter_hints']
+         q['written_dependency']['binding'] = 'observed_qualifier_and_indexed_filename_candidate_not_type_resolution'
+         q['written_dependency']['filename_candidate_count'] = target.get('filename_candidate_count', 1)
+         q['written_dependency']['filename_candidates_truncated'] = target.get('filename_candidates_truncated', False)
+-        q['purpose'] = (f'Inspect first written occurrence of {name} in an indexed filename candidate. '
++        q['purpose'] = (f'Inspect the first written declaration of {name} in a filename/same-file candidate. '
+             'Prepare the exact tree/blob before reading. Missing/ambiguous declaration, receiver, '
+             'overload, result scope, execution and comparison semantics remain unverified.')
++        if target.get('same_file_candidate'):
++            q['written_dependency']['binding'] = 'observed_bare_symbol_same_file_candidate_not_dispatch'
++        if target.get('written_qualifier'):
++            q['written_dependency']['written_qualifier'] = target['written_qualifier']
++            q['written_dependency']['qualifier_resolution'] = 'not_verified'
++    if target.get('same_file_candidate'):
++        q['written_dependency']['binding'] = 'observed_same_excerpt_declaration_candidate_not_dispatch'
++        q['purpose'] = ('Inspect the same-file declaration header observed in the verified excerpt. '
++                        'Written ownership, execution and defect coverage remain unverified.')
+     if target['blob_id'] is None:
+         q['requires_tree_binding'] = True
+     q['id'] = hashlib.sha256(json.dumps(q, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+@@ -141,11 +164,17 @@ def declaration_question(original, target, invocations, *, source_path, source_b
+ 
+ 
+ def filename_targets(catalog, qualifier):
+-    if not isinstance(qualifier, str) or not qualifier.isidentifier() or not qualifier[0].isupper():
++    if not isinstance(qualifier, str):
++        return []
++    parts = qualifier.split('.')
++    if (not 1 <= len(parts) <= 7 or any(not p.isidentifier() for p in parts)
++            or not parts[-1][0].isupper() or parts[0] in ('this', 'super')):
+         return []
+-    rows = (catalog.files.get(qualifier, []) if isinstance(catalog, DeclarationLookup)
+-            else [r for r in filename_records(catalog) if r['type_name'] == qualifier])
+-    return [{**r, 'filename_candidate_count':len(rows), 'filename_candidates_truncated':len(rows)>4} for r in rows]
++    name = parts[-1]
++    rows = (catalog.files.get(name, []) if isinstance(catalog, DeclarationLookup)
++            else [r for r in filename_records(catalog) if r['type_name'] == name])
++    return [{**r, 'filename_candidate_count':len(rows), 'filename_candidates_truncated':len(rows)>4,
++             **({'written_qualifier': qualifier} if len(parts) > 1 else {})} for r in rows]
+ 
+ 
+ def helper_callees(questions, reviews, reports, catalog, binding):
+@@ -158,6 +187,8 @@ def helper_callees(questions, reviews, reports, catalog, binding):
+             continue
+         fragment = next(f for f in reports[review['fragment_report_sha256']]['fragments']
+                         if f['excerpt_sha256'] == review['excerpt_sha256'])
++        parameters = {m['candidate_parameter'] for m in review['invocation_mapping_candidates']
++                      if m.get('candidate_parameter') is not None}
+         for call in facts['calls']:
+             qualifier, dot, _ = call['written_name'].rpartition('.')
+             if not dot:
+@@ -168,14 +199,18 @@ def helper_callees(questions, reviews, reports, catalog, binding):
+                 if file['path'] == review['path'] or key in seen and seen[key] <= priority:
+                     continue
+                 seen[key] = priority
++                positions = [i for i, value in enumerate(call['argument_identifiers']) if value in parameters]
+                 invocations = [dict(written_name=call['written_name'],
+                     line=review['declaration_line']+call['line']-1,
+-                    written_argument_count=call['argument_count'], query_argument_index=None,
++                    written_argument_count=call['argument_count'], query_argument_index=position,
+                     argument_sha256=call['argument_sha256'],
+                     written_result_identifier=call.get('written_result_identifier'),
+                     later_condition_lines=call.get('later_condition_lines', []),
+-                    binding='written_callee_not_SQL_value_flow_or_comparator_proof')]
+-                q = declaration_question(original, {**file, 'symbol':call['symbol']}, invocations,
++                    binding=('conditional_written_formal_forwarding_not_runtime_flow' if position is not None
++                             else 'written_callee_not_SQL_value_flow_or_comparator_proof'))
++                    for position in (positions or [None])][:8]
++                q = declaration_question(original, {**file, 'symbol':call['symbol'],
++                    'parameter_hints':written_type_hints(facts, call, positions)}, invocations,
+                     source_path=review['path'], source_blob=review['blob_id'], event=review,
+                     fragment=fragment, binding=binding, kind='inspect_fragment_helper_callee')
+                 q['written_dependency']['source_member'] = facts['symbol']
+@@ -221,8 +256,18 @@ def helper_delegations(questions, reviews, reports, catalog, binding):
+             # Preserve such a call as a body fact; do not guess its implementation.
+             if '.' in call['written_name']:
+                 targets = [t for t in targets if t['path'] == review['path']]
++            elif not targets:
++                from .groovy_body_navigation import declaration_locations
++                targets = []
++                for header in declaration_locations(fragment['text'], call['symbol'])[:4]:
++                    first = fragment['text'].count('\n', 0, header['header_start']) + 1
++                    symbol_line = fragment['text'].count('\n', 0, header['symbol_start']) + 1
++                    if first == symbol_line:
++                        targets.append(dict(path=review['path'], blob_id=review['blob_id'],
++                            symbol=call['symbol'], line=review['declaration_line']+symbol_line-1,
++                            same_file_candidate=True))
+             for target in targets[:4]:
+-                if target['path'] == review['path'] and target['line'] == review['declaration_line']:
++                if target['path'] == review['path'] and target.get('line') == review['declaration_line']:
+                     continue
+                 output.append(declaration_question(original, target, invocations,
+                     source_path=review['path'], source_blob=review['blob_id'],
+diff --git a/cirrodata_skills/helper_fragment_review.py b/cirrodata_skills/helper_fragment_review.py
+index 745c8613..f35be42d 100644
+--- a/cirrodata_skills/helper_fragment_review.py
++++ b/cirrodata_skills/helper_fragment_review.py
+@@ -35,16 +35,29 @@ def reviewed_helper_fragments(questions, rows, reports):
+                         or (not match_mode and fragment.get('line_start') != wanted['line_start'])
+                         or fragment['length'] != wanted['length'] or fragment['terms'] != wanted['terms']):
+                     continue
+-                key = (question['id'], event['fragment_report_sha256'])
++                # Reconstructed parent IDs change after each action. Deduplicate
++                # identical observed reads/mappings, keeping historical selected IDs.
++                key = (event['fragment_report_sha256'], fragment['excerpt_sha256'],
++                       json.dumps(request, sort_keys=True), json.dumps(invocations, sort_keys=True))
+                 if key in seen:
+                     continue
+                 seen.add(key)
+                 if hashlib.sha256(fragment['text'].encode()).hexdigest() != fragment['excerpt_sha256']:
+                     raise ValueError('helper excerpt hash drift')
+                 symbol = wanted['match_term'] if match_mode else wanted['anchor_symbol']
+-                body = inspected_helper_body(fragment['text'], symbol, 1)
++                locator = fragment.get('locator', {})
++                if wanted.get('match_kind') == 'groovy_declaration' and (
++                        locator.get('kind') != 'groovy_declaration'
++                        or locator.get('header_line') != fragment['line_start']
++                        or type(locator.get('symbol_line')) is not int
++                        or not fragment['line_start'] <= locator['symbol_line']
++                        <= fragment['line_start'] + fragment['text'].count('\n')):
++                    raise ValueError('declaration locator metadata differs from exact excerpt')
++                symbol_line = (locator['symbol_line'] - fragment['line_start'] + 1
++                               if wanted.get('match_kind') == 'groovy_declaration' else 1)
++                body = inspected_helper_body(fragment['text'], symbol, symbol_line)
+                 from .groovy_body_navigation import declaration_facts
+-                declaration = declaration_facts(fragment['text'], symbol, 1)
++                declaration = declaration_facts(fragment['text'], symbol, symbol_line)
+                 params = body.get('parameters')
+                 if params is None and declaration.get('formal_parameters') is not None:
+                     params = [p['name'] for p in declaration['formal_parameters']]
+@@ -64,6 +77,8 @@ def reviewed_helper_fragments(questions, rows, reports):
+                         'status': 'conditional_written_position_not_receiver_binding' if mapped else 'unresolved',
+                         'runtime_value_flow_verified': False})
+                 checks = ['verify_receiver_and_overload_before_using_positional_mapping']
++                if locator.get('declaration_count', locator.get('candidate_count', 0)) > 1:
++                    checks.append('review_other_written_declarations_not_resolved_overloads')
+                 if body.get('branches'):
+                     checks.append('determine_which_written_branch_executes_for_the_frozen_input')
+                 if body.get('written_result_uses'):
+@@ -84,6 +99,7 @@ def reviewed_helper_fragments(questions, rows, reports):
+                     'fragment_report_sha256': event['fragment_report_sha256'],
+                     'path': fragment['path'], 'blob_id': fragment['blob_id'],
+                     'excerpt_sha256': fragment['excerpt_sha256'], 'declaration_line': fragment['line_start'],
++                    'declaration_locator': locator,
+                     'body_line_coordinates': 'relative_to_excerpt_declaration_line',
+                     'body_evidence': body, 'invocation_mapping_candidates': mappings,
+                     'written_declaration_evidence': declaration,
+diff --git a/cirrodata_skills/investigation_cycle.py b/cirrodata_skills/investigation_cycle.py
+index 8713518b..b173acdc 100644
+--- a/cirrodata_skills/investigation_cycle.py
++++ b/cirrodata_skills/investigation_cycle.py
+@@ -70,6 +70,7 @@ def _append(root, workspace, run_id, request_path, parent, status_only=False):
+                       Path(__file__).with_name('investigation_selection.py').read_bytes() +
+                       Path(__file__).with_name('helper_tree_binding.py').read_bytes() +
+                       Path(__file__).with_name('helper_continuations.py').read_bytes() +
++                      Path(__file__).with_name('groovy_body_navigation.py').read_bytes() +
+                       Path(__file__).with_name('conversion_entry_navigation.py').read_bytes() +
+                       Path(__file__).with_name('fragment_requests.py').read_bytes())
+     directory = run/'investigation-actions'
+diff --git a/cirrodata_skills/investigation_feedback.py b/cirrodata_skills/investigation_feedback.py
+index 3619f5e6..a6e1c91c 100644
+--- a/cirrodata_skills/investigation_feedback.py
++++ b/cirrodata_skills/investigation_feedback.py
+@@ -196,16 +196,17 @@ def _feedback(workspace,run_id,source_path,source_sha256,*,control_root):
+     continuations=(continuations+test_continuations)[:4]
+     from .helper_tree_binding import resolve_from_history
+     helper_questions=[resolve_from_history(q,selected_questions) for q in helper_questions]
+-    helper_reviews=reviewed_helper_fragments(matched+helper_questions,rows,reports) if not blocked else []
++    review_questions=list({q['id']:q for q in matched+helper_questions+selected_questions}.values())
++    helper_reviews=reviewed_helper_fragments(review_questions,rows,reports) if not blocked else []
+     from .helper_continuations import helper_delegations, helper_callees
+     binding={'source_report_sha256':source_sha256,'action_parent_sha256':status['parent_sha256'],
+              'fragment_parent_sha256':status['fragment_resume']['parent_sha256']}
+-    delegated=helper_delegations(matched+helper_questions,helper_reviews,reports,
++    delegated=helper_delegations(review_questions,helper_reviews,reports,
+         catalog,binding) if not blocked else []
+-    callees=helper_callees(matched+helper_questions,helper_reviews,reports,
++    callees=helper_callees(review_questions,helper_reviews,reports,
+         catalog,binding) if not blocked else []
+     extra=[resolve_from_history(q,selected_questions) for q in delegated+callees]
+-    helper_reviews=reviewed_helper_fragments(matched+helper_questions+extra,rows,reports) if not blocked else []
++    helper_reviews=reviewed_helper_fragments(review_questions+extra,rows,reports) if not blocked else []
+     completed_requests={r.get('request_sha256') for r in reports.values()}
+     delegated=[q for q in delegated+callees if resolve_from_history(q,selected_questions) is q and hashlib.sha256(
+         (json.dumps(q['fragment_request'],indent=2)+'\n').encode()).hexdigest() not in completed_requests]
+diff --git a/cirrodata_skills/investigation_session.py b/cirrodata_skills/investigation_session.py
+index 4e06685f..06aa17fe 100644
+--- a/cirrodata_skills/investigation_session.py
++++ b/cirrodata_skills/investigation_session.py
+@@ -73,6 +73,10 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
+     validator = jsonschema.Draft202012Validator(json.loads(schema_bytes))
+     producer_hash = digest(Path(__file__).read_bytes() + (Path(__file__).parent/'source_clues.py').read_bytes()
+                            + Path(__file__).with_name('fragment_requests.py').read_bytes()
++                           + Path(__file__).with_name('groovy_body_navigation.py').read_bytes()
++                           + Path(__file__).with_name('java_written_types.py').read_bytes()
++                           + Path(__file__).with_name('helper_declarations.py').read_bytes()
++                           + Path(__file__).with_name('helper_call_evidence.py').read_bytes()
+                            + Path(__file__).with_name('sql_assertion_evidence.py').read_bytes() + schema_bytes)
+     run = run_directory(workspace, run_id)
+     contract_path = run / 'repair-cycle-input.json'
+@@ -225,11 +229,12 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
+             algorithm = 'sha1' if len(blob) == 40 else 'sha256'
+             if hashlib.new(algorithm, b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest() != blob:
+                 raise QualificationError('blob cache/content hash mismatch')
++            locator = {}
+             if line_mode:
+                 offset = line_offset(raw, item)
+                 key = (path, offset, length, tuple(terms))
+             elif match_mode:
+-                offset = match_offset(raw, item)
++                offset = match_offset(raw, item, diagnostics=locator)
+                 key = (path, offset, length, tuple(terms))
+             if offset >= len(raw):
+                 raise QualificationError('fragment offset beyond blob')
+@@ -244,6 +249,8 @@ def _inspect_next(workspace: Path, run_id: str, request_path: Path | None, *, pa
+                         'terms': terms, 'text': excerpt, 'excerpt_sha256': digest(excerpt.encode()),
+                         'line_start': raw[:offset].count(b'\n') + 1,
+                         'symbols': source_clues(excerpt, terms, test=is_test(path)), 'reused': False}
++            if locator:
++                fragment['locator'] = locator
+             if bound_mode and key in cache:
+                 if cache[key]['blob_id'] != blob or cache[key]['excerpt_sha256'] != fragment['excerpt_sha256']:
+                     raise QualificationError('cached line fragment mismatch')
+diff --git a/cirrodata_skills/investigation_summary.py b/cirrodata_skills/investigation_summary.py
+index 001b5464..3e84e506 100644
+--- a/cirrodata_skills/investigation_summary.py
++++ b/cirrodata_skills/investigation_summary.py
+@@ -43,6 +43,9 @@ def summarize(status, feedback, guidance, *, workspace, run_id, source_path, sou
+             'selected_proposal_id': row.get('selected_proposal_id'),
+             'declaration_line': row['declaration_line'],
+             'written_calls': row.get('written_declaration_evidence', {}).get('calls', []),
++            'calls_truncated': row.get('written_declaration_evidence', {}).get('calls_truncated'),
++            'control_branches_truncated': row.get('written_declaration_evidence', {}).get('control_branches_truncated'),
++            'declaration_locator': row.get('declaration_locator', {}),
+             'invocation_mapping_candidates': row.get('invocation_mapping_candidates', []),
+             'call_line_coordinates': 'relative_to_excerpt_declaration_line',
+             'runtime_value_flow_verified': False, 'required_test_authority': False})
+diff --git a/schemas/fragment-investigation.schema.json b/schemas/fragment-investigation.schema.json
+index 3723b95d..26e11e1c 100644
+--- a/schemas/fragment-investigation.schema.json
++++ b/schemas/fragment-investigation.schema.json
+@@ -22,7 +22,11 @@
+     "producer_sha256"
+   ],
+   "properties": {
+-    "cache_read_bytes": {"type": "integer", "minimum": 0, "maximum": 8388608},
++    "cache_read_bytes": {
++      "type": "integer",
++      "minimum": 0,
++      "maximum": 8388608
++    },
+     "schema_version": {
+       "const": "cirrodata.fragment-investigation/v1"
+     },
+@@ -119,6 +123,87 @@
+           },
+           "reused": {
+             "type": "boolean"
++          },
++          "locator": {
++            "type": "object",
++            "required": [
++              "kind",
++              "candidate_count",
++              "candidate_count_is_lower_bound",
++              "selected_occurrence",
++              "header_line",
++              "symbol_line",
++              "overload_resolution"
++            ],
++            "properties": {
++              "kind": {
++                "const": "groovy_declaration"
++              },
++              "candidate_count": {
++                "type": "integer",
++                "minimum": 1,
++                "maximum": 65
++              },
++              "candidate_count_is_lower_bound": {
++                "type": "boolean"
++              },
++              "selected_occurrence": {
++                "type": "integer",
++                "minimum": 1,
++                "maximum": 64
++              },
++              "header_line": {
++                "type": "integer",
++                "minimum": 1
++              },
++              "symbol_line": {
++                "type": "integer",
++                "minimum": 1
++              },
++              "overload_resolution": {
++                "const": "not_verified"
++              },
++              "declaration_count": {
++                "type": "integer",
++                "minimum": 1,
++                "maximum": 65
++              },
++              "parameter_hints_applied": {
++                "type": "array",
++                "maxItems": 16,
++                "items": {
++                  "type": "object",
++                  "required": [
++                    "index",
++                    "written_type"
++                  ],
++                  "properties": {
++                    "index": {
++                      "type": "integer",
++                      "minimum": 0,
++                      "maximum": 15
++                    },
++                    "written_type": {
++                      "type": "string",
++                      "minLength": 1,
++                      "maxLength": 80
++                    }
++                  },
++                  "additionalProperties": false
++                }
++              },
++              "parameter_hint_resolution": {
++                "const": "exact_written_types_only_not_type_resolution"
++              },
++              "parameter_hint_result": {
++                "enum": [
++                  "no_hints",
++                  "exact_written_match",
++                  "no_exact_written_match_all_candidates_retained"
++                ]
++              }
++            },
++            "additionalProperties": false
+           }
+         },
+         "additionalProperties": false
+diff --git a/tests/test_declaration_navigation.py b/tests/test_declaration_navigation.py
+new file mode 100644
+index 00000000..e09684df
+--- /dev/null
++++ b/tests/test_declaration_navigation.py
+@@ -0,0 +1,184 @@
++import copy
++import json
++from pathlib import Path
++import subprocess
++import tempfile
++import unittest
++from unittest import mock
++
++from cirrodata_skills.fragment_requests import MATCH_VERSION, match_offset, validate_request
++from cirrodata_skills.groovy_body_navigation import declaration_facts
++from cirrodata_skills.helper_continuations import declaration_catalog, filename_targets
++from cirrodata_skills.investigation_feedback import hypothesis_feedback
++from cirrodata_skills.investigation_session import inspect_next, fragment_status
++from cirrodata_skills.qualification import QualificationError
++from cirrodata_skills.repair_cycle_bootstrap import sha256_file
++from tests import test_business_navigation as fixtures
++from tests import test_test_fragment_navigation as fragments
++
++
++class DeclarationNavigationTest(unittest.TestCase):
++    def item(self, path='framework/Probe.groovy', name='probe', occurrence=1, length=8192):
++        return {'path': path, 'blob_id': 'a' * 40, 'match_term': name, 'occurrence': occurrence,
++                'match_kind': 'groovy_declaration', 'length': length, 'terms': [name]}
++
++    def test_declaration_mode_skips_calls_strings_comments_and_preserves_overload_count(self):
++        raw = ('probe(1)\n// void probe() {}\nString note = "void probe() {}"\n'
++               + '// pad\n' * 1600 + 'static <T> String\n probe(T x) { return "ok" }\n'
++               + 'void probe(int x, int y) {}\n').encode()
++        diagnostics = {}
++        offset = match_offset(raw, self.item(), diagnostics=diagnostics)
++        self.assertGreater(offset, 8192)
++        self.assertTrue(raw[offset:].startswith(b'static <T> String'))
++        self.assertEqual(2, diagnostics['candidate_count'])
++        self.assertEqual(diagnostics['header_line'] + 1, diagnostics['symbol_line'])
++        text = raw[offset:offset + 8192].decode()
++        self.assertEqual('exact_read_declaration_body', declaration_facts(text, 'probe', 2)['status'])
++        self.assertEqual('not_verified', diagnostics['overload_resolution'])
++        legacy = self.item(); legacy.pop('match_kind')
++        self.assertEqual(0, match_offset(raw, legacy))
++        with self.assertRaises(QualificationError):
++            match_offset(raw, self.item(occurrence=3))
++
++    def test_fully_qualified_call_keeps_all_filename_candidates_and_dynamic_receiver_unknown(self):
++        value = declaration_facts('void run(String q) {\n acme.tools.Proof.compare(q, q)\n}', 'run', 1)
++        self.assertIn('acme.tools.Proof.compare', [c['written_name'] for c in value['calls']])
++        catalog = declaration_catalog({}, [], indexed_files=['one/Proof.groovy', 'two/Proof.groovy'])
++        targets = filename_targets(catalog, 'acme.tools.Proof')
++        self.assertEqual(2, len(targets))
++        self.assertTrue(all(r['filename_candidate_count'] == 2 for r in targets))
++        self.assertTrue(all(r['written_qualifier'] == 'acme.tools.Proof' for r in targets))
++        for name in ('this.Proof', 'super.Proof', 'receiver.execute', 'factory().Proof'):
++            self.assertEqual([], filename_targets(catalog, name))
++        self.assertEqual('not_verified', value['branch_execution'])
++
++    def test_declaration_requests_fail_closed_on_kind_language_and_boolean_occurrence(self):
++        value = {'schema_version': MATCH_VERSION, 'fragments': [self.item()]}
++        validate_request(value)
++        for field, bad in [('match_kind', 'unknown'), ('path', 'x.cpp'), ('occurrence', True)]:
++            changed = copy.deepcopy(value); changed['fragments'][0][field] = bad
++            with self.assertRaises(QualificationError):
++                validate_request(changed)
++        changed = copy.deepcopy(value)
++        changed['fragments'][0]['parameter_hints'] = [{'index': True, 'written_type': 'String'}]
++        with self.assertRaises(QualificationError):
++            validate_request(changed)
++
++    def test_written_parameter_hints_select_candidate_but_do_not_resolve_overloads(self):
++        raw = ('static Object pick(Object conn, PreparedStatement stmt) { return stmt }\n'
++               'static Object pick(Object conn, String sql) { return sql }\n').encode()
++        item = self.item(name='pick'); item['parameter_hints'] = [{'index': 1, 'written_type': 'String'}]
++        diagnostics = {}
++        offset = match_offset(raw, item, diagnostics=diagnostics)
++        self.assertIn(b'String sql', raw[offset:offset + 100])
++        self.assertEqual(2, diagnostics['declaration_count'])
++        self.assertEqual(1, diagnostics['candidate_count'])
++        self.assertEqual('not_verified', diagnostics['overload_resolution'])
++        item['parameter_hints'][0]['written_type'] = 'java.lang.String'
++        diagnostics = {}
++        match_offset(raw, item, diagnostics=diagnostics)
++        self.assertEqual(2, diagnostics['candidate_count'])
++        self.assertEqual('no_exact_written_match_all_candidates_retained', diagnostics['parameter_hint_result'])
++        self.assertEqual('not_verified', diagnostics['overload_resolution'])
++
++    def _report(self, directory, text):
++        return fixtures.BusinessNavigationTest().report(directory, 'Wrong result', 'select mystery(1)', {
++            'src/value.cpp': 'int mystery(int x) { return x; }',
++            'framework/Probe.groovy': text})
++
++    def test_full_blob_charge_cache_repeat_and_locator_parser_drift_rejection(self):
++        with tempfile.TemporaryDirectory() as directory:
++            text = 'probe(1)\n' + '// pad\n' * 12000 + 'static <T> String probe(T x) { return "ok" }\n'
++            self._report(directory, text)
++            root = Path(directory); workspace = root / 'workspace'
++            # The fixture's exact source directory is held in the run contract.
++            contract = json.loads((workspace / 'runs/business/repair-cycle-input.json').read_text())
++            repo = Path(contract['repository']['path'])
++            item = self.item(); item['blob_id'] = subprocess.check_output(
++                ['git', '-C', str(repo), 'rev-parse', 'HEAD:framework/Probe.groovy'], text=True).strip()
++            path = workspace / 'inputs/business/decl.json'
++            path.write_text(json.dumps({'schema_version': MATCH_VERSION, 'fragments': [item]}))
++            first = inspect_next(workspace, 'business', path)
++            self.assertEqual(len(text.encode()), first['report']['round_read_bytes'])
++            self.assertEqual('groovy_declaration', first['report']['fragments'][0]['locator']['kind'])
++            repeated = inspect_next(workspace, 'business', path, parent_sha256=first['sha256'])
++            self.assertEqual(0, repeated['report']['round_read_bytes'])
++            self.assertEqual(len(text.encode()), repeated['report']['cache_read_bytes'])
++            self.assertTrue(repeated['report']['fragments'][0]['reused'])
++            read = Path.read_bytes
++            def drift(p):
++                raw = read(p)
++                return raw + b'\n# locator drift\n' if p.name == 'groovy_body_navigation.py' else raw
++            with mock.patch.object(Path, 'read_bytes', drift), self.assertRaisesRegex(QualificationError, 'history binding drift'):
++                fragment_status(workspace, 'business')
++
++    def test_absent_declaration_still_charges_failed_source_read(self):
++        with tempfile.TemporaryDirectory() as directory:
++            text = 'probe(1)\n' + '// pad\n' * 12000
++            self._report(directory, text)
++            workspace = Path(directory) / 'workspace'
++            contract = json.loads((workspace / 'runs/business/repair-cycle-input.json').read_text())
++            repo = Path(contract['repository']['path'])
++            item = self.item(); item['blob_id'] = subprocess.check_output(
++                ['git', '-C', str(repo), 'rev-parse', 'HEAD:framework/Probe.groovy'], text=True).strip()
++            path = workspace / 'inputs/business/missing.json'; path.write_text(json.dumps({'schema_version': MATCH_VERSION, 'fragments': [item]}))
++            with self.assertRaisesRegex(QualificationError, 'occurrence absent'):
++                inspect_next(workspace, 'business', path)
++            status = fragment_status(workspace, 'business')
++            self.assertEqual(len(text.encode()), status['charged_read_bytes'])
++            self.assertEqual(0, status['completed_rounds'])
++
++    def test_conditional_sql_forwarding_reads_callee_and_offers_same_file_continuation(self):
++        with tempfile.TemporaryDirectory() as directory:
++            large = 'regression-test/suites/x/large.groovy'
++            helper = 'regression-test/framework/Checks.groovy'
++            target = 'regression-test/framework/QueryRunner.groovy'
++            fixture = {
++                'src/value.cpp': 'int mystery(int x) { return x; }',
++                'regression-test/suites/x/seed.groovy': 'seed("select mystery(0)")\n',
++                large: '// pad\n' * 15000 + 'compareQuery("select mystery(1)")\n',
++                helper: '''class Checks {
++ void seed(String query) { sql(query) }
++ void compareQuery(String query) {
++  acme.tools.QueryRunner.execute(ctx, query)
++ }
++}
++''' + '// pad\n' * 12000,
++                target: '''class QueryRunner {
++ void seed() { execute(null, "unused") }
++''' + '// pad\n' * 1600 + ''' static Object execute(Object ctx, PreparedStatement stmt) { return stmt }
++ static Object execute(Object ctx, String statement) {
++  return executeLocal(statement)
++ }
++ Object executeLocal(String text) { return client.execute(text) }
++}
++'''}
++            report = fixtures.BusinessNavigationTest().report(directory, 'Wrong result', 'select mystery(1)', fixture)
++            workspace = Path(directory) / 'workspace'; origin = workspace / 'inputs/business/source.json'
++            origin.write_text(json.dumps(report)); runner = fragments.TestFragmentNavigationTest()
++            q = next(q for q in report['budget']['hypothesis_schedule']['query_proposals'] if q['path'] == large)
++            runner.resolve(workspace, origin, q)
++            feedback = hypothesis_feedback(workspace, 'business', origin, sha256_file(origin))
++            q = next(q for q in feedback['continuation_proposals'] if q['question_kind'] == 'inspect_fragment_test_helper')
++            runner.resolve(workspace, origin, q, feedback['action_parent_sha256'])
++            feedback = hypothesis_feedback(workspace, 'business', origin, sha256_file(origin))
++            q = next(q for q in feedback['continuation_proposals'] if q['path'] == target)
++            self.assertEqual(1, q['written_dependency']['helper_invocations'][0]['query_argument_index'])
++            self.assertEqual('acme.tools.QueryRunner', q['written_dependency']['written_qualifier'])
++            self.assertEqual('groovy_declaration', q['fragment_request']['fragments'][0]['match_kind'])
++            self.assertEqual([{'index': 1, 'written_type': 'String'}], q['fragment_request']['fragments'][0]['parameter_hints'])
++            runner.resolve(workspace, origin, q, feedback['action_parent_sha256'])
++            feedback = hypothesis_feedback(workspace, 'business', origin, sha256_file(origin))
++            review = next(r for r in feedback['written_helper_reviews'] if r['path'] == target)
++            self.assertEqual('statement', review['invocation_mapping_candidates'][0]['candidate_parameter'])
++            self.assertEqual(2, review['declaration_locator']['declaration_count'])
++            self.assertEqual('exact_read_declaration_body', review['written_declaration_evidence']['status'])
++            next_q = next(q for q in feedback['continuation_proposals'] if q['written_dependency']['target_symbol'] == 'executeLocal')
++            self.assertEqual(target, next_q['path'])
++            self.assertEqual(review['blob_id'], next_q['blob_id'])
++            self.assertFalse(review['required_test_authority'] or review['golden_binding'])
++            self.assertFalse(review['invocation_mapping_candidates'][0]['runtime_value_flow_verified'])
++
++
++if __name__ == '__main__':
++    unittest.main()

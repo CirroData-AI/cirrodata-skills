@@ -512,6 +512,42 @@ def command_evaluation(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_prospective_spec(args: argparse.Namespace) -> int:
+    from .prospective_journal import engineering_spec
+
+    try:
+        result = engineering_spec(batch_id=args.batch_id, case_id=args.case_id, scope=args.scope,
+                                  repo=args.repo, index=args.index_dir, problem=args.input, query=args.query,
+                                  products=[args.baseline, args.candidate])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
+        raise CliError(f"prospective engineering specification: {exc}") from exc
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def command_prospective_journal(args: argparse.Namespace) -> int:
+    from .prospective_journal import PairJournal, bounded_file, read_json
+
+    try:
+        journal = PairJournal(args.journal, args.evidence_root)
+        if args.operation == "register":
+            result = journal.initialize(read_json(bounded_file(Path(args.spec))))
+        elif args.operation == "prepare":
+            result = journal.prepare(args.arm, args.attempt, args.reason)
+        elif args.operation == "run":
+            result = journal.run(args.arm, args.attempt)
+        elif args.operation == "recover":
+            result = journal.recover(args.arm, args.attempt)
+        elif args.operation == "release":
+            result = journal.release()
+        else:
+            result = journal.publish()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
+        raise CliError(f"prospective journal: {exc}") from exc
+    print(json.dumps(result, indent=2))
+    return 1 if result["status"] == "blocked" else 0
+
+
 def command_replay_explain(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
     print(json.dumps(explain_run(control_plane_root(), Path(args.workspace), args.run_id), indent=2, ensure_ascii=False))
@@ -532,12 +568,26 @@ def command_replay_investigate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_fragment_command(args: argparse.Namespace, handler, *, action: bool = False) -> int:
+    require_caller_workspace(args.workspace)
+    workspace, request = Path(args.workspace), Path(args.request)
+    try:
+        result = handler(workspace, args.run_id, request, parent_sha256=args.parent_sha256,
+                         control_root=control_plane_root())
+    except QualificationError as exc:
+        if str(exc) == "invalid fragment fields":
+            from .fragment_cli_diagnostics import field_error_hint
+            hint = field_error_hint(workspace, args.run_id, request, action=action)
+            if hint:
+                raise QualificationError(f"{exc}: {hint}") from exc
+        raise
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
 def command_replay_fragments(args: argparse.Namespace) -> int:
     from .investigation_session import inspect_next
-    require_caller_workspace(args.workspace)
-    print(json.dumps(inspect_next(Path(args.workspace), args.run_id, Path(args.request),
-                                 parent_sha256=args.parent_sha256, control_root=control_plane_root()), indent=2, ensure_ascii=False))
-    return 0
+    return _run_fragment_command(args, inspect_next)
 
 
 def command_replay_fragment_status(args: argparse.Namespace) -> int:
@@ -550,11 +600,7 @@ def command_replay_fragment_status(args: argparse.Namespace) -> int:
 
 def command_replay_investigation_action(args: argparse.Namespace) -> int:
     from .investigation_cycle import append_action
-    require_caller_workspace(args.workspace)
-    print(json.dumps(append_action(Path(args.workspace), args.run_id, Path(args.request),
-                                 parent_sha256=args.parent_sha256, control_root=control_plane_root()),
-                     indent=2, ensure_ascii=False))
-    return 0
+    return _run_fragment_command(args, append_action, action=True)
 
 
 def command_replay_investigation_proposal(args: argparse.Namespace) -> int:
@@ -657,6 +703,34 @@ def build_parser() -> argparse.ArgumentParser:
         for field in fields:
             entry.add_argument(f"--{field}", required=True)
         entry.set_defaults(handler=command_evaluation)
+
+    spec = evaluation_commands.add_parser(
+        "prospective-spec", help="Prepare a registration spec for an already sealed engineering or synthetic fixture",
+        epilog="See docs/prospective-investigation-operator.md in the installed root.")
+    for argument in ("batch-id", "case-id", "repo", "index-dir", "input", "query"):
+        spec.add_argument(f"--{argument}", required=True)
+    spec.add_argument("--scope", choices=("synthetic", "engineering"), required=True)
+    for arm in ("baseline", "candidate"):
+        spec.add_argument(f"--{arm}", nargs=3, metavar=("WHEEL", "MANIFEST", "TREE"), required=True)
+    spec.set_defaults(handler=command_prospective_spec)
+
+    journal = evaluation_commands.add_parser(
+        "prospective-journal", help="Seal paired first-pass read-only evidence",
+        epilog="Create a synthetic or engineering spec with evaluation prospective-spec. "
+               "See docs/prospective-investigation-operator.md in the installed root.")
+    journal.add_argument("--journal", required=True, type=Path)
+    journal.add_argument("--evidence-root", type=Path, help="Common root for relative references in a multi-case export")
+    operations = journal.add_subparsers(dest="operation", required=True)
+    operations.add_parser("register").add_argument("--spec", required=True, help="JSON from prospective-spec or an approved case specification")
+    for name in ("prepare", "run", "recover"):
+        entry = operations.add_parser(name)
+        entry.add_argument("--arm", choices=("baseline", "candidate"), required=True)
+        entry.add_argument("--attempt", default="first")
+        if name == "prepare":
+            entry.add_argument("--reason")
+    operations.add_parser("release")
+    operations.add_parser("publish")
+    journal.set_defaults(handler=command_prospective_journal)
 
     validate = subparsers.add_parser("validate", help="Validate the installed Skill product")
     validate.set_defaults(handler=command_validate)
