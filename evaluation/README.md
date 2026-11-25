@@ -3,6 +3,9 @@
 This directory measures localization and test-selection quality without making historical patches
 available to Candidate generation.
 
+The [0.18.0 stable release work plan](plans/v0.18.0-stable.md) records the published RC1,
+the remaining stable-release decision and the local evidence retention inventory.
+
 ## Isolation model
 
 - `inputs/` contains only reviewed issue descriptions and reproductions. A Candidate run may receive
