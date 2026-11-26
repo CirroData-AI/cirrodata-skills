@@ -80,6 +80,45 @@ class IssueIntakeTest(unittest.TestCase):
         self.assertEqual("", subprocess.check_output(
             ["git", "-C", str(self.repo), "status", "--porcelain"], text=True).strip())
 
+    def test_handoff_reports_saved_first_pass_and_preserves_drift(self):
+        import hashlib
+        import shlex
+        self.configure()
+        self.draft(complete=True)
+        select = ["--workspace", str(self.workspace), "--run-id", self.run_id]
+        self.assertEqual(0, invoke("issue", "bind", *select)[0])
+        resume = ["tasks", "resume", *select]
+        original_json = invoke(*resume, "--json")
+        code, output, err = invoke(*resume)
+        self.assertEqual(0, code, err)
+        self.assertIn("No saved first-pass", output)
+        self.assertIn("replay investigate-v2", output)
+        contract = self.workspace / "runs" / self.run_id / "repair-cycle-input.json"
+        directory = self.workspace / "inputs" / self.run_id
+        source = directory / "first-pass.json"
+        raw = json.dumps({"schema_version": "cirrodata.localization-investigation/v2",
+                          "baseline_commit": json.loads(contract.read_bytes())["repository"]["base_sha"],
+                          "run_id": self.run_id, "input_sha256": hashlib.sha256(contract.read_bytes()).hexdigest()}).encode()
+        source.write_bytes(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        receipt = directory / "first-pass.sha256"
+        self.assertEqual(2, invoke(*resume)[0])
+        receipt.write_text(f"{digest}  first-pass.json\n")
+        code, output, err = invoke(*resume)
+        self.assertEqual(0, code, err)
+        command, = [line for line in output.splitlines() if line.startswith("cirrodata-skills replay investigation-status")]
+        self.assertEqual(shlex.split(command)[-5:], ["--source-report", str(source.resolve()), "--source-sha256",
+                                                     digest, "--summary-only"])
+        self.assertNotIn("replay investigate-v2", output)
+        self.assertIn("fragment parent", output)
+        source.write_bytes(raw + b" ")
+        code, output, _ = invoke(*resume)
+        self.assertEqual(2, code)
+        self.assertNotIn("--source-sha256", output)
+        self.assertNotIn("replay investigate-v2", output)
+        self.assertEqual(raw + b" ", source.read_bytes())
+        self.assertEqual(original_json, invoke(*resume, "--json"))
+
     def test_missing_fields_are_visible_and_require_explicit_confirmation(self) -> None:
         self.configure()
         self.draft(complete=False)

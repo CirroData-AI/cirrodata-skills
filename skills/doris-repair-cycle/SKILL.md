@@ -11,7 +11,7 @@ workspace, and Doris repository separate. Do not discover missing inputs, other 
 Run `cirrodata-skills doctor --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"`, then use the optional issue
 intake in [references/issue-intake.md](references/issue-intake.md) to configure a project, draft/check one
 issue, and resume a selected task. It copies only explicitly named attachments and still binds through the
-existing clean-checkout bootstrap contract.
+existing clean-checkout bootstrap contract. For operator handoff, use `cirrodata-skills tasks list --handoff` with the shared workspace, run the printed resume command for the selected task, and open its saved first-pass report with the displayed verified source SHA-256 and status command.
 
 Alternatively stage reviewed evidence under `$CIRRODATA_WORKSPACE/inputs/$RUN_ID/` and bind directly:
 

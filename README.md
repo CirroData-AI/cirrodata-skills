@@ -7,6 +7,8 @@
 
 CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运行环境、定向测试和提交内容绑定为一条可审计链路。Agent 可以参与分析和生成补丁，但修改 Doris worktree、提交和对外发布始终经过独立人工门禁。
 
+**本源码构建 0.18.1 稳定性补丁候选。** [安装与自检](docs/v0.18.1-release-notes.md) · [开始只读调查](skills/doris-repair-cycle/references/read-only-investigation.md) · [接手已有任务](docs/v0.18.1-release-notes.md#安装与交接)
+
 当前稳定版本为 **0.18.0**，2026-11-25 发布。支持在绑定的 Doris 源码与索引上做只读首轮调查、按需续读源码片段，以及凭报告哈希恢复和交接。编辑、测试执行、提交和发布各沿用现有审批。
 
 冻结集共 20 例，其中 12 例可独立配对评分，固定原九例首轮完整命中 8/9。存储／恢复和权限／事务各只有 1 个可评分案例。#66024 缺少与旧报告匹配的历史配对证据。本版未验证该案例的定位质量。
@@ -71,10 +73,11 @@ flowchart TB
 
 要求 Python 3.10–3.14、Git 和 GNU Make。执行 Doris 构建与回归时还需要 JDK 17 及对应的 FE/BE 构建环境；macOS smoke 会在未设置 `JAVA_HOME` 时尝试自动发现 JDK 17，并在无法发现时给出环境阻断提示。
 
-从 [v0.18.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) 下载 wheel，在目标 Python 环境中安装。附件校验与隔离安装步骤见[发布说明](docs/v0.18.0-release-notes.md)。
+稳定版可从 [v0.18.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) 下载 wheel，在目标 Python 环境中安装。附件校验与隔离安装步骤见[发布说明](docs/v0.18.0-release-notes.md)。
 
 ```bash
-python3 -m pip install ./cirrodata_skills-0.18.0-py3-none-any.whl
+# 已发布稳定版使用上方 Release 的 wheel。试用本源码对应的补丁候选时：
+python3 -m pip install ./cirrodata_skills-0.18.1-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate

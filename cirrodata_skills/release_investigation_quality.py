@@ -118,6 +118,11 @@ def replay_formal_quality(base, proof, quality):
 
 def validate_quality(root: Path, plan_path: Path):
     version = (root/'VERSION').read_text().strip()
+    if version == '0.18.1':
+        from .patch_quality import verify
+        return verify(root, plan_path)
+    if re.fullmatch(r'0\.(?:[0-9]|1[0-7])\.\d+(?:rc\d+)?', version) is None and version not in {'0.18.0', '0.18.0rc1'}:
+        return {'status': 'blocked', 'errors': ['no release quality policy for ' + version]}
     if not re.match(r'^0\.18(?:\.|$)', version):
         return {'status': 'not_applicable_to_this_version', 'errors': []}
     formal = version == FORMAL_VERSION
