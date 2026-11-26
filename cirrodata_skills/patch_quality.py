@@ -12,7 +12,8 @@ PROFILE = '0.18.1-stability/v1'
 # Reviewed CLI and Make changes outside retrieval. Bind the complete files so that
 # argument defaults and dispatch cannot change independently of the investigation.
 ENTRY_BLOBS = {
-    'cirrodata_skills/cli.py': 'eeef47d88a9e3285496ba8bcc301f4a7aab8b475',
+    'cirrodata_skills/cli.py': '7e229296423193986d6b34c5d828236e0bc54669',
+    'skills/doris-repair-cycle/SKILL.md': 'd07ba184bad0dbd7ee394efc98375bfe4b065e8b',
     'Makefile': 'b41b942d9f71e84116b76e80b51bbf2daebee466',
 }
 

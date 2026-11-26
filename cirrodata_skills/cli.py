@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import site
+import stat
 import shlex
 import subprocess
 import sys
@@ -20,7 +22,7 @@ from .issue_intake import (
     configure_project, draft_root, list_tasks, require_run_id, read_draft,
     read_explicit_text, read_project, save_draft, task_diagnostic,
 )
-from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, verify_contract
+from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, sha256_file, verify_contract
 from .run_status import StatusError, build_status
 from .qualification import QualificationError, inspect_branch, assess_run, prepare_scenario, export_evidence, verify_archive
 from .replay_workflow import replay_status, advance_arguments, record_advance, explain_run, diagnose_run, qualification_summary, configure_runtime
@@ -415,6 +417,73 @@ def command_tasks_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def read_handoff_member(directory_fd: int, name: str, limit: int) -> bytes | None:
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            raise ValueError("expected a bounded regular file")
+        raw = stream.read(limit + 1)
+        if len(raw) != info.st_size:
+            raise ValueError("handoff file changed during read")
+        return raw
+
+
+def show_first_pass(workspace, run_id, contract_path, contract, stage):
+    directory = workspace / "inputs" / run_id
+    source = directory / "first-pass.json"
+    receipt = directory / "first-pass.sha256"
+    selection = ["--workspace", str(workspace), "--run-id", run_id]
+    try:
+        if Path(contract["input_root"]) != directory or directory.resolve() != directory:
+            raise ValueError("unexpected task input directory")
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        try:
+            inputs_fd = os.open(workspace / "inputs", flags)
+            try:
+                fd = os.open(run_id, flags, dir_fd=inputs_fd)
+            finally:
+                os.close(inputs_fd)
+        except FileNotFoundError:
+            raw = checksum = None
+        else:
+            try:
+                raw = read_handoff_member(fd, source.name, 4194304)
+                checksum = read_handoff_member(fd, receipt.name, 256)
+            finally:
+                os.close(fd)
+        if raw is None and checksum is None:
+            if stage == "inputs_bound":
+                print(f"No saved first-pass report at {source}. If another operator ran it, request their report and checksum.")
+                print("For a new read-only investigation, set INDEX_DIR to the bound source tree's index:")
+                print(shlex.join(["cirrodata-skills", "replay", "investigate-v2", *selection])
+                      + ' --index-dir "${INDEX_DIR:?set the exact-tree index path}"')
+            return True
+        if raw is None or checksum is None:
+            raise ValueError("report or checksum missing")
+        digest = hashlib.sha256(raw).hexdigest()
+        if checksum.rstrip(b"\r\n") != f"{digest}  first-pass.json".encode("ascii"):
+            raise ValueError("first-pass.sha256 does not match this report")
+        data = json.loads(raw)
+        if (not isinstance(data, dict) or data.get("schema_version") != "cirrodata.localization-investigation/v2"
+                or data.get("run_id") != run_id or data.get("baseline_commit") != contract["repository"]["base_sha"]
+                or data.get("input_sha256") != sha256_file(contract_path)):
+            raise ValueError("report belongs to another task, contract or source tree")
+    except (OSError, ValueError, RecursionError) as exc:
+        print(f"First-pass handoff verification blocked: {exc}")
+        print(f"Preserve {source} and {receipt}. Compare both with the handing operator's originals.")
+        return False
+    print(f"已有首轮报告 / Saved first-pass report: {source}")
+    print(f"Verified first-pass SHA-256: {digest}")
+    print("Use this digest for --source-sha256. The fragment parent SHA identifies a follow-up in the fragment history.")
+    print(shlex.join(["cirrodata-skills", "replay", "investigation-status", *selection,
+                      "--source-report", str(source), "--source-sha256", digest, "--summary-only"]))
+    return True
+
+
 def command_tasks_resume(args: argparse.Namespace) -> int:
     require_run_id(args.run_id)
     workspace = Path(args.workspace).expanduser().resolve()
@@ -438,14 +507,13 @@ def command_tasks_resume(args: argparse.Namespace) -> int:
         allow_descendant_head=report.get("authoritative_stage") in {"commit_complete", "delivery"},
     )
     report["binding_check"] = "post_execution_read_only" if post_execution else "strict_clean_baseline"
-    if not args.json and report.get("authoritative_stage") == "inputs_bound":
-        args_base = ["--workspace", str(workspace), "--run-id", args.run_id]
-        print("Read-only investigation (set INDEX_DIR to the index for the bound source tree):")
-        print(shlex.join(["cirrodata-skills", "replay", "investigate-v2", *args_base])
-              + ' --index-dir "${INDEX_DIR:?set the exact-tree index path}"')
-        print("Repair workflow (inspect prerequisites before choosing execution):")
-        print(shlex.join(["cirrodata-skills", "replay", "status", *args_base]))
     print_summary(report, json_output=args.json)
+    if not args.json:
+        if not show_first_pass(workspace, args.run_id, path, payload, report.get("authoritative_stage")):
+            return 2
+        if report.get("authoritative_stage") == "inputs_bound":
+            print("Repair workflow (inspect prerequisites before choosing execution):")
+            print(shlex.join(["cirrodata-skills", "replay", "status", "--workspace", str(workspace), "--run-id", args.run_id]))
     return 0
 
 
