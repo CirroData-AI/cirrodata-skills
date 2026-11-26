@@ -1336,6 +1336,9 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
         case_run, case_contract, case_proposal = scope_resume.approved(
             case_root, case_path, patch_plan["inputs"]["repo_dir"]
         )
+        if case_proposal["origin"] == scope_resume.KIND:
+            from cirrodata_skills.scope_publication import require_writer
+            require_writer(case_run)
         if (
             args.candidate_patch
             or args.force_allow_manifest

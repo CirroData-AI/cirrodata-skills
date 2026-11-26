@@ -101,6 +101,26 @@ def exercise(root, work, installed=False):
         ("expected.txt", "-1"),
     ]:
         write(inp / n, text)
+    issue_file = inp / "issue.yaml"
+    issue_file.write_text(
+        json.dumps(
+            {
+                "schema_version": "cirrodata.localization-input/v1",
+                "source_policy": {
+                    "labels_available": False,
+                    "historical_patch_available": False,
+                },
+                "issue_ref": "apache/doris#42",
+                "description": query,
+                "task_type": "wrong_result_bugfix",
+                "reproduction": {
+                    "sql": "SELECT decimal_shift(-2)",
+                    "actual": "-2",
+                    "expected": "-1",
+                },
+            }
+        )
+    )
     common = ["--workspace", ws, "--run-id", run_id]
     cmd(
         "bootstrap",
@@ -115,7 +135,7 @@ def exercise(root, work, installed=False):
             "--query",
             query,
             "--evidence",
-            inp / "issue.md",
+            issue_file,
         ],
     )
     cmd(
@@ -260,9 +280,83 @@ def exercise(root, work, installed=False):
         2,
     )
     assert not (run / "patch-apply/patch-edit-manifest.json").exists()
+    resumed = make("cirrodata-reviewed-patch-ready") + ["SCOPE_REVIEW=" + approval]
+    assert json.loads(failure.read_bytes())["task_type"] == "wrong_result_bugfix"
+    cmd("changed-classification", resumed + ["TASK_TYPE=performance_regression"], 2)
+    cmd(
+        "failed-after-planning",
+        resumed + ["APPLY_PATCH_ARGS=--regression-golden-output none"],
+        2,
+    )
+    assert list((run / "scope-review/attempts").glob("*/patch-plan.json"))
+    assert not (run / "patch-apply/patch-edit-manifest.json").exists()
     cmd(
         "native-resume",
         make("cirrodata-reviewed-patch-ready") + ["SCOPE_REVIEW=" + approval],
+    )
+    assert (
+        json.loads((run / "patch-plan.json").read_bytes())["task"]["task_type"]
+        == "wrong_result_bugfix"
+    )
+    manifest_path = run / "patch-apply/patch-edit-manifest.json"
+    publication = run / "scope-review/publication.json"
+    parents = [
+        Path(value)
+        for key, value in json.loads(manifest_path.read_bytes())["inputs"].items()
+        if key in ("patch_plan", "context_pack", "spec_change", "evidence")
+    ]
+    stable = {p: p.read_bytes() for p in [manifest_path, publication, *parents]}
+    assert "Reused verified" in cmd("native-repeat", resumed)
+    cmd("changed-budget", resumed + ["CONTEXT_MAX_FILES=1"], 2)
+    cmd(
+        "redirect-refused", resumed + ["CONTEXT_PACK_DIR=" + str(work / "elsewhere")], 2
+    )
+    assert not (work / "elsewhere").exists()
+    simultaneous = [
+        subprocess.Popen(
+            list(map(str, resumed)),
+            cwd=work,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        for _ in range(2)
+    ]
+    outcomes = []
+    for index, child in enumerate(simultaneous):
+        stdout, stderr = child.communicate(timeout=90)
+        outcomes.append(child.returncode)
+        (work / f"concurrent-{index}.json").write_text(
+            json.dumps({"exit": child.returncode, "stdout": stdout, "stderr": stderr})
+        )
+        assert (child.returncode == 0 and "Reused verified" in stdout) or (
+            child.returncode == 2 and "publication active or interrupted" in stderr
+        )
+    assert 0 in outcomes
+    lock = run / "scope-review/publishing"
+    lock.mkdir()
+    try:
+        cmd("concurrent-rejected", resumed, 2)
+    finally:
+        lock.rmdir()
+    index_source = work / "index/summary.json"
+    original_index = index_source.read_bytes()
+    try:
+        index_source.write_bytes(original_index + b"\n")
+        cmd("index-drift", resumed, 2)
+    finally:
+        index_source.write_bytes(original_index)
+    assert "Reused verified" in cmd("verified-again", resumed)
+    assert all(p.read_bytes() == raw for p, raw in stable.items())
+    saved_marker = publication.with_suffix(".withheld")
+    publication.rename(saved_marker)
+    try:
+        cmd("unpublished-consumption-rejected", make("candidate-cycle-prepare"), 2)
+    finally:
+        saved_marker.rename(publication)
+    assert "ready_for_human_or_agent_patch" in cmd(
+        "consumed-after-repeat", make("candidate-cycle-prepare")
     )
     m = json.loads((run / "patch-apply/patch-edit-manifest.json").read_bytes())
     assert (

@@ -10,7 +10,8 @@ from .qualification import document, safe_file
 from .repair_cycle_bootstrap import sha256_file
 from . import scope_proposal as scope
 
-KIND = "cirrodata.failed-planner-scope/v1"
+LEGACY_KIND = "cirrodata.failed-planner-scope/v1"
+KIND = "cirrodata.failed-planner-scope/v2"
 MAPPING = {"BRANCH_MAPPING_PENDING", "BRANCH_SEMANTICS_UNMATCHED"}
 
 
@@ -163,12 +164,21 @@ def facts(root, run, contract, p):
         ],
         "cold intake citations differ",
     )
+    if p["origin"] == KIND:
+        from .bound_issue_source import declared_task_type
+
+        declared = declared_task_type(Path(p["workspace"]), contract)
+        scope.require(
+            not declared or failure.get("task_type") == declared,
+            "initial planner did not use the versioned input task type; retain the attempt and start a fresh public run",
+        )
     return {
         "source_reviews": production,
         "test_reviews": tests,
         "context_reviews": companions,
         "parity": parity,
         "failure_code": failure["code"],
+        **({"original_task_type":failure["task_type"]} if p["origin"]==KIND and "task_type" in failure else {}),
         "failure_sha256": sha256_file(failure_path),
         "input_sha256": report["input_sha256"],
         "investigation_sha256": sha256_file(report_path),
@@ -212,7 +222,7 @@ def approved(root, path, repo, post_execution=False):
         root, ws, run_id, receipt["token"], post_execution=post_execution
     )
     scope.require(
-        proposal.get("origin") == KIND
+        proposal.get("origin") in (KIND, LEGACY_KIND)
         and receipt["format"] == scope.FORMAT
         and binding
         == {k: proposal[k] for k in ("workspace", "run_id", "baseline_commit")}

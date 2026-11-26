@@ -68,6 +68,71 @@ class CaseScopeResumeTest(unittest.TestCase):
         with self.assertRaises(QualificationError):
             check_pair({**p, **c}, tests, require_contrast=False)
 
+    def test_declared_wrong_result_and_feature_keep_native_requirements(self):
+        from types import SimpleNamespace
+        from scripts.patch_planner import EvidenceItem, decide_patch_permission
+        from cirrodata_skills.bound_issue_source import declared_task_type
+
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp).resolve()
+            folder = workspace / "inputs/r"
+            folder.mkdir(parents=True)
+            source = folder / "issue.yaml"
+            data = {
+                "schema_version": "cirrodata.localization-input/v1",
+                "description": "A numeric operation",
+                "source_policy": {
+                    "historical_patch_available": False,
+                    "labels_available": False,
+                },
+                "reproduction": {"sql": "SELECT 1", "actual": "1", "expected": "2"},
+            }
+            fields = ["minimal_reproduction_sql", "actual_result", "expected_result"]
+            flags = SimpleNamespace(
+                patch_phase="pre_patch",
+                force_investigation_only=False,
+                block_on_failed_selected_tests=False,
+            )
+            evidence = {"reproduction": {"status": "imported_from_issue"}}
+            for task in ("wrong_result_bugfix", "bugfix", "feature_development"):
+                source.write_text(json.dumps({**data, "task_type": task}))
+                record = {
+                    "run_id": "r",
+                    "input_root": str(folder),
+                    "query": data["description"],
+                    "evidence": [
+                        {
+                            "path": str(source),
+                            "sha256": sha256_file(source),
+                            "size": source.stat().st_size,
+                        }
+                    ],
+                }
+                actual = declared_task_type(workspace, record)
+                self.assertEqual(actual, task)
+                for omitted in fields:
+                    present = [
+                        EvidenceItem(x, "available", "checked")
+                        for x in fields
+                        if x != omitted
+                    ]
+                    gate = decide_patch_permission(
+                        actual,
+                        present,
+                        [EvidenceItem(omitted, "missing", "absent")],
+                        {},
+                        flags,
+                        evidence,
+                    )
+                    if task == "wrong_result_bugfix":
+                        self.assertNotEqual("patch_allowed", gate.status)
+                        self.assertIn(omitted, gate.required_before_patch)
+                    if task == "feature_development":
+                        self.assertEqual("human_required", gate.status)
+                        self.assertIn(
+                            "design_or_impact_notes", gate.required_before_patch
+                        )
+
     def test_public_issue_view_requires_exact_original(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory).resolve()
@@ -116,7 +181,11 @@ class CaseScopeResumeTest(unittest.TestCase):
                     "run_id": "run",
                     "repository": {"base_sha": "a" * 40},
                     "evidence": [
-                        {"path": str(path), "sha256": sha256_file(path)}
+                        {
+                            "path": str(path),
+                            "sha256": sha256_file(path),
+                            "size": path.stat().st_size,
+                        }
                         for path in (rendered, raw)
                     ],
                 }

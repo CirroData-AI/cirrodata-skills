@@ -118,6 +118,29 @@ def command_make(args: argparse.Namespace) -> int:
     make_args = list(args.make_args)
     run_id = next((value.split("=", 1)[1] for value in make_args if value.startswith("RUN_ID=")), "")
     if run_id and (runs_root / run_id / "repair-cycle-input.json").is_file():
+        if {
+            "cirrodata-patch-ready-flow",
+            "cirrodata-patch-plan",
+            "cirrodata-reviewed-patch-ready",
+        }.intersection(make_args):
+            from .bound_issue_source import declared_task_type
+
+            contract = json.loads(
+                (runs_root / run_id / "repair-cycle-input.json").read_bytes()
+            )
+            original_type = declared_task_type(workspace.resolve(), contract)
+            if original_type:
+                supplied = [
+                    arg.partition("=")[2]
+                    for arg in make_args
+                    if arg.startswith("TASK_TYPE=")
+                ]
+                if supplied and supplied != [original_type]:
+                    raise CliError(
+                        "TASK_TYPE differs from the original versioned issue input"
+                    )
+                if not supplied:
+                    make_args.append("TASK_TYPE="+original_type)
         make_args.extend([
             "REQUIRE_REPAIR_BOOTSTRAP=1",
             f"CIRRODATA_WORKSPACE={workspace.expanduser().resolve()}",

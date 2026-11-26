@@ -11,6 +11,7 @@ from . import scope_runtime_evidence as observed
 from .release_binding import candidate_binding, git
 from .repair_cycle_bootstrap import sha256_file
 from .qualification import document
+from .bound_issue_source import frozen_input_matches
 from .localization_review import inside
 
 PROFILE = "0.19.0-reviewed-scope/v1"
@@ -44,47 +45,6 @@ OLD_ARM = "7b5af7254b24cdd7c411719a5af61d0535dcf75fe1b3d705c86d9f572ee43e07"
 def check(condition, message):
     if not condition:
         raise ValueError(message)
-
-
-def frozen_input_matches(workspace, contract, expected_hash):
-    """Accept the original attachment alone or the exact public issue draft rendering it."""
-    from .issue_intake import DRAFT_SCHEMA, read_draft, render_issue
-    from .qualification import safe_file
-
-    rows = contract["evidence"]
-    if [row["sha256"] for row in rows] == [expected_hash]:
-        return True
-    if len(rows) != 2 or rows[1]["sha256"] != expected_hash:
-        return False
-    directory = Path(contract["input_root"])
-    raw = safe_file(directory, Path(rows[1]["path"]).relative_to(directory).as_posix())
-    rendered = safe_file(directory, "issue.md")
-    if Path(rows[0]["path"]) != rendered or sha256_file(raw) != expected_hash:
-        return False
-    draft = read_draft(str(workspace), contract["run_id"])
-    source = document(raw)
-    reproduction = source["reproduction"]
-    fields = {
-        "description": source["description"],
-        "reproduction": reproduction["sql"],
-        "actual": reproduction["actual"],
-        "expected": reproduction["expected"],
-        "version": contract["repository"]["base_sha"],
-    }
-    return (
-        draft["schema_version"] == DRAFT_SCHEMA
-        and draft["run_id"] == contract["run_id"]
-        and contract["query"] == fields["description"].strip()
-        and draft["fields"] == {key: value.strip() for key, value in fields.items()}
-        and draft["issue_ref"] == source["issue_ref"]
-        and draft["validation_purpose"] == "historical_replay"
-        and draft["evidence_kinds"] == ["baseline_commit"]
-        and draft["attachments"]
-        == [{"name": raw.name, "sha256": expected_hash, "size": raw.stat().st_size}]
-        and raw.name == "attachment-01-" + source["issue_ref"].split("#")[-1] + ".yaml"
-        and rendered.read_bytes() == render_issue(draft).encode("utf-8")
-        and rows[0]["sha256"] == sha256_file(rendered)
-    )
 
 
 def check_launch(reader, ref, commit, wheel, report, contract_sha):

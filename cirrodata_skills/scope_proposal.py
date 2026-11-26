@@ -428,7 +428,7 @@ def verify(root, workspace, run_id, token, *, post_execution=False):
     if proposal.get("origin"):
         from . import scope_resume
 
-        require(proposal["origin"] == scope_resume.KIND, "unknown proposal origin")
+        require(proposal["origin"] in (scope_resume.KIND, scope_resume.LEGACY_KIND), "unknown proposal origin")
         bound = scope_resume.facts(root, run, contract, proposal)
     else:
         bound = derive(
@@ -619,10 +619,20 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
 
 
 def check_consumed(root, manifest, path, *, post_execution=False):
+    return _check_native_consumption(
+        root, manifest, path, post_execution=post_execution
+    )
+
+
+def _check_native_consumption(root, manifest, path, *, post_execution=False, publishing=False):
     binding = document(path)["payload"]
     workspace, run_id = Path(binding["workspace"]), binding["run_id"]
     run, contract = scope_contract(workspace, run_id, post_execution)
     proposal = document(inside(run, run / "scope-review/proposal.json"))
+    from . import scope_publication, scope_resume
+
+    if proposal.get("origin") == scope_resume.KIND and not publishing:
+        scope_publication.require_published(run, manifest, path)
     original = (document(inside(run,run/"scope-review/native-source.json")) if proposal.get("origin") else proposal["original"])
     parent_bindings(run, contract, manifest, path)
     expected = materialize(

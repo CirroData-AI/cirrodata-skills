@@ -1206,11 +1206,8 @@ delivery-status: prepare-run-dir
 .PHONY: cirrodata-reviewed-patch-ready
 cirrodata-reviewed-patch-ready: check-repair-cycle-bootstrap
 	@test -n "$(SCOPE_REVIEW)" || { echo "SCOPE_REVIEW must point to the independent approval"; exit 2; }
-	$(MAKE) cirrodata-patch-plan
-	$(MAKE) cirrodata-context-pack
-	$(MAKE) spec-change
-	$(MAKE) apply-patch-plan
-	$(MAKE) validate-artifacts-strict ARTIFACT_PROFILE=patch-ready
+	$(PYTHON) -m cirrodata_skills.scope_publication --run "$(RUN_DIR)" --repo "$(CIRRODATA_REPO)" --approval "$(SCOPE_REVIEW)" --make "$(MAKE)" \
+		--outputs "$(PATCH_PLAN_JSON)" "$(PATCH_PLAN_MD)" "$(CONTEXT_PACK_DIR)" "$(SPEC_CHANGE_DIR)" "$(PATCH_APPLY_DIR)"
 
 cirrodata-patch-ready-flow: WORKFLOW_NAME = patch_ready
 cirrodata-patch-ready-flow: check-repair-cycle-bootstrap init-run
