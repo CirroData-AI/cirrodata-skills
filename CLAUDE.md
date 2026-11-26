@@ -200,7 +200,7 @@ row must land in the same commit. Product-level changes go in root `CHANGELOG.md
 
 0.15.0 evaluation intake and read-only `replay diagnose` development acceptance is complete;
 that version was released with both release-role approvals and passing final clean-commit gates. The authoritative
-scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
+scope is `docs/archive/v0.15.0/acceptance/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 
 0.16.0 was released from the frozen 0.15.0 baseline, with explicit
@@ -208,7 +208,7 @@ dual-role approval and passing final clean-commit gates on 2026-10-21. Tag `v0.1
 `d27839c0547369c9dbcbc314eac76338aaa23a0f`. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
 Context Pack or Manifest. It must not grant editable files, infer test assertion coverage,
 replace first predictions, or bypass existing planning/Executor gates. See
-`docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md` for bounded acceptance and known limits.
+`docs/archive/v0.16.0/acceptance/v0.16.0-release-acceptance.md` and `docs/releases/v0.16.0.md` for bounded acceptance and known limits.
 Clean comparison found non-deterministic explanation-list ordering, not changes to structured scope,
 scores, tests or authorization. Do not claim byte-identical explanations or new held-out generalization.
 The path-free `knowledge-map/investigation-semantics.yaml` projects bounded SQL features for

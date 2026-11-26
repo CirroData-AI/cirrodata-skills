@@ -353,16 +353,16 @@ Apache Doris `main`、无人值守 commit/push、云环境完整回归不在兼�
 0.16.0 已交付只读调查、SQL 类型转换语义投影、方法体职责线索、支持子集内的 SQL 断言/golden 静态绑定及最小范围/测试审查建议。静态证据不授予编辑权限、不确认缺陷覆盖或运行结果；歧义、检查不全及缺证据仍阻断。
 `evaluation review-admission` 在首次结果后追加公开污染、复现及版本适用性审查，
 同时保留初始 admission 与当前结论；不重写首次预测，也不产生执行或 held-out 验收权限，见[评估操作说明](docs/evaluation-intake.md)。
-0.17.0 范围与核销见[0.17.0 范围冻结](docs/v0.17.0-scope-freeze.md)和[原计划审查](docs/v0.17.0-plan-audit.md)；已发布补丁与调查操作见[0.16.1 范围](docs/v0.16.1-scope-freeze.md)、[0.16.0 开发验证](docs/v0.16.0-development-validation.md)。
+0.17.0 范围与核销见[0.17.0 范围冻结](docs/v0.17.0-scope-freeze.md)和[原计划审查](docs/v0.17.0-plan-audit.md)；已发布补丁与调查操作见[0.16.1 范围](docs/v0.16.1-scope-freeze.md)、[0.16.0 开发验证](docs/archive/v0.16.0/development/v0.16.0-development-validation.md)。
 0.15.0 已交付 `evaluation freeze-input/freeze-prediction/freeze-blocker/mark-development/summary`
-和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/v0.15.0-acceptance-review.md)
+和 `replay diagnose`；[操作说明](docs/evaluation-intake.md)、[验收汇总](docs/archive/v0.15.0/acceptance/v0.15.0-acceptance-review.md)
 记录其用途和证据。当前没有新增独立 held-out 通过结论。原始定位计划保留在
-[0.16.0 开发计划](docs/v0.16.0-development-plan.md)，统一审查恢复体验和完整评估器仍待后续版本。
+[0.16.0 开发计划](docs/archive/v0.16.0/development/v0.16.0-development-plan.md)，统一审查恢复体验和完整评估器仍待后续版本。
 
 0.14.0 已交付社区 4.1 适配和回放体验，入口包括 `branch inspect/assess/summary`、
 `replay status/configure/advance/explain` 与 `evidence export/verify`。范围见
-[0.14.0 范围冻结](docs/v0.14.0-scope-freeze.md)，操作见
-[0.14.0 操作入口](docs/v0.14.0-operator-guide.md)。资格按观察 run 报告，不外推整分支支持。
+[0.14.0 范围冻结](docs/archive/v0.14.0/development/v0.14.0-scope-freeze.md)，操作见
+[0.14.0 操作入口](docs/archive/v0.14.0/guides/v0.14.0-operator-guide.md)。资格按观察 run 报告，不外推整分支支持。
 
 ```bash
 git clone https://github.com/CirroData-AI/cirrodata-skills.git

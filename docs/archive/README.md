@@ -148,41 +148,71 @@
 <details>
 <summary>v0.16.0 · 9 篇</summary>
 
-- [0.16.0 P1：追加准入审查与当前结论汇总](../v0.16.0-admission-review-validation.md)
-- [0.16.0：四类定位线索影响对照](../v0.16.0-clue-impact-comparison.md)
-- [0.16.0 开发计划：通用定位与多分支映射](../v0.16.0-development-plan.md)
-- [0.16.0 开发验证](../v0.16.0-development-validation.md)
-- [0.16.0 工程改动审查（2026-10-20）](../v0.16.0-engineering-review.md)
-- [0.16.0：显式定位与断言审查](../v0.16.0-localization-review.md)
-- [0.16.0 原计划逐项核销（2026-10-20）](../v0.16.0-plan-audit.md)
-- [0.16.0 发布验收](../v0.16.0-release-acceptance.md)
-- [0.16.0：证据驱动的定位改进](../v0.16.0-scope-freeze.md)
+**范围、开发与验证**
+
+- [0.16.0 P1：追加准入审查与当前结论汇总](v0.16.0/development/v0.16.0-admission-review-validation.md)
+- [0.16.0：四类定位线索影响对照](v0.16.0/development/v0.16.0-clue-impact-comparison.md)
+- [0.16.0 开发计划：通用定位与多分支映射](v0.16.0/development/v0.16.0-development-plan.md)
+- [0.16.0 开发验证](v0.16.0/development/v0.16.0-development-validation.md)
+- [0.16.0：证据驱动的定位改进](v0.16.0/development/v0.16.0-scope-freeze.md)
+
+**评审与筛选**
+
+- [0.16.0 工程改动审查（2026-10-20）](v0.16.0/reviews/v0.16.0-engineering-review.md)
+- [0.16.0 原计划逐项核销（2026-10-20）](v0.16.0/reviews/v0.16.0-plan-audit.md)
+
+**发布验收**
+
+- [0.16.0 发布验收](v0.16.0/acceptance/v0.16.0-release-acceptance.md)
+
+**该版操作指南**
+
+- [0.16.0：显式定位与断言审查](v0.16.0/guides/v0.16.0-localization-review.md)
 
 </details>
 
 <details>
 <summary>v0.15.0 · 8 篇</summary>
 
-- [0.15.0 开发验收汇总](../v0.15.0-acceptance-review.md)
-- [0.15.0 community intake and first baseline](../v0.15.0-community-baseline-v1.md)
-- [0.15.0 development validation](v0.15.0/v0.15.0-development-validation.md)
-- [Independent held-out screening, batch 1](../v0.15.0-held-out-screening-v1.md)
-- [Independent held-out screening, batch 2](../v0.15.0-held-out-screening-v2.md)
-- [0.15.0 post-freeze review](../v0.15.0-post-freeze-review.md)
-- [0.15.0 发布验收](../v0.15.0-release-acceptance.md)
-- [0.15.0：多分支评估与未知问题定位诊断](v0.15.0/v0.15.0-scope-freeze.md)
+**范围、开发与验证**
+
+- [0.15.0 community intake and first baseline](v0.15.0/development/v0.15.0-community-baseline-v1.md)
+- [0.15.0 development validation](v0.15.0/development/v0.15.0-development-validation.md)
+- [0.15.0：多分支评估与未知问题定位诊断](v0.15.0/development/v0.15.0-scope-freeze.md)
+
+**评审与筛选**
+
+- [Independent held-out screening, batch 1](v0.15.0/reviews/v0.15.0-held-out-screening-v1.md)
+- [Independent held-out screening, batch 2](v0.15.0/reviews/v0.15.0-held-out-screening-v2.md)
+- [0.15.0 post-freeze review](v0.15.0/reviews/v0.15.0-post-freeze-review.md)
+
+**发布验收**
+
+- [0.15.0 开发验收汇总](v0.15.0/acceptance/v0.15.0-acceptance-review.md)
+- [0.15.0 发布验收](v0.15.0/acceptance/v0.15.0-release-acceptance.md)
 
 </details>
 
 <details>
 <summary>v0.14.0 · 6 篇</summary>
 
-- [0.14.0 验收汇总与恢复体验缺口](../v0.14.0-acceptance-review.md)
-- [0.14.0 开发验证进度](v0.14.0/v0.14.0-development-validation.md)
-- [0.14.0 历史回放影响审查](v0.14.0/v0.14.0-historical-replay-plan.md)
-- [0.14.0 候选：社区 4.1 适配与回放](../v0.14.0-operator-guide.md)
-- [0.14.0 正式发布验收](../v0.14.0-release-acceptance.md)
-- [0.14.0 多分支适配与回放体验](../v0.14.0-scope-freeze.md)
+**范围、开发与验证**
+
+- [0.14.0 开发验证进度](v0.14.0/development/v0.14.0-development-validation.md)
+- [0.14.0 多分支适配与回放体验](v0.14.0/development/v0.14.0-scope-freeze.md)
+
+**评审与筛选**
+
+- [0.14.0 历史回放影响审查](v0.14.0/reviews/v0.14.0-historical-replay-plan.md)
+
+**发布验收**
+
+- [0.14.0 验收汇总与恢复体验缺口](v0.14.0/acceptance/v0.14.0-acceptance-review.md)
+- [0.14.0 正式发布验收](v0.14.0/acceptance/v0.14.0-release-acceptance.md)
+
+**该版操作指南**
+
+- [0.14.0 候选：社区 4.1 适配与回放](v0.14.0/guides/v0.14.0-operator-guide.md)
 
 </details>
 

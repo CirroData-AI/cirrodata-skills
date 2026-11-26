@@ -202,8 +202,8 @@ four-profile installation smoke and final clean package/readiness passed. Origin
 
 Released on 2026-10-21 with explicit approval from pilot_operator kingstar158 and release_owner jijiawei.
 Tag `v0.16.0` binds `d27839c0547369c9dbcbc314eac76338aaa23a0f`; final clean-commit gates and Python 3.10–3.14 CI passed. Six release attachments were downloaded and hash-verified.
-The bounded original plan is reconciled in `docs/v0.16.0-plan-audit.md`; acceptance and known limits
-are recorded in `docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md`.
+The bounded original plan is reconciled in `docs/archive/v0.16.0/reviews/v0.16.0-plan-audit.md`; acceptance and known limits
+are recorded in `docs/archive/v0.16.0/acceptance/v0.16.0-release-acceptance.md` and `docs/releases/v0.16.0.md`.
 Identifier/symbol explanation-list ordering is not byte-deterministic across processes; structured
 selection, scope, tests and approval bindings match the clean comparisons. This limitation is disclosed
 for release-owner review, not hidden by rewriting frozen output. No new held-out or whole-branch claim.
