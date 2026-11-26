@@ -35,6 +35,7 @@ def validate_evidence_archive(
     plan_path: Path,
     archive: object,
     required_evidence: list[str],
+    *, strict: bool = False,
 ) -> tuple[list[str], bool]:
     if archive is None:
         return [], False
@@ -55,7 +56,10 @@ def validate_evidence_archive(
     errors: list[str] = []
     seen: set[str] = set()
     covered: set[Path] = set()
-    for line_number, line in enumerate(checksums.read_text(encoding="utf-8").splitlines(), start=1):
+    raw = checksums.read_bytes()
+    if (strict or 'checksums_sha256' in archive) and hashlib.sha256(raw).hexdigest() != archive.get('checksums_sha256'):
+        return ["trial evidence checksum manifest digest mismatch"], False
+    for line_number, line in enumerate(raw.decode("utf-8").splitlines(), start=1):
         parts = line.split(maxsplit=1)
         if len(parts) != 2 or len(parts[0]) != 64:
             errors.append(f"invalid evidence checksum line {line_number}")
@@ -81,11 +85,15 @@ def validate_evidence_archive(
         errors.append("evidence_archive checksum file is empty")
     for evidence_value in required_evidence:
         if evidence_value.startswith("https://"):
+            if strict:
+                errors.append("patch trial evidence must be an archived file")
             continue
         evidence_path = (plan_path.parent / evidence_value).resolve()
         try:
             evidence_path.relative_to(root)
         except ValueError:
+            if strict:
+                errors.append("patch trial evidence outside archive")
             continue
         if evidence_path not in covered:
             errors.append(f"archived evidence is not checksum-bound: {evidence_value}")
@@ -153,8 +161,10 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
     archive_errors, archive_verified = validate_evidence_archive(
         plan_path,
         plan.get("evidence_archive"),
-        required_evidence,
+        required_evidence, strict=expected_version == "0.18.1",
     )
+    if expected_version == "0.18.1" and require_passed and not archive_verified:
+        errors.append("verified patch trial evidence archive required")
     errors.extend(archive_errors)
     allowed_statuses = {"pending", "passed", "failed"}
     for scenario_id, scenario in scenario_map.items():

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import zipfile
 import subprocess
 import sys
 from pathlib import Path
@@ -50,13 +51,16 @@ def evaluate(
     errors = validate_archive(wheel, manifest_path, archive_path, checksums, root)
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
+    patch = (root / "VERSION").read_text().strip() == "0.18.1"
+    trial_snapshot = sha256(team_trial_plan) if patch and team_trial_plan.is_file() else None
     if prospective is None:
         from cirrodata_skills.release_binding import validate_binding
         from cirrodata_skills.release_investigation_quality import validate_quality
 
         trial_errors, trial = validate_team_trial(team_trial_plan, root / "VERSION", require_passed=True)
         errors.extend(trial_errors)
-        errors.extend(validate_binding(root, team_trial_plan))
+        if not patch:
+            errors.extend(validate_binding(root, team_trial_plan))
         investigation_quality = validate_quality(root, team_trial_plan)
     else:
         from evaluation.prospective_readiness import validate
@@ -97,6 +101,40 @@ def evaluate(
                     errors.append(f"approval {approval['role']} does not bind the exception release artifacts")
         except (OSError, ValueError, TypeError, AttributeError, KeyError, yaml.YAMLError):
             errors.append('cannot verify approval bindings for the exception release artifacts')
+    if product_version == "0.18.1":
+        from cirrodata_skills.release_binding import binding_digest, candidate_binding, bundled_worktree_errors
+        from scripts.validate_release_bundle import validate_manifest, validate_wheel
+
+        try:
+            tracked = root / "release/team-trial-plan.yaml"
+            binding = candidate_binding(root, tracked)
+            errors.extend(bundled_worktree_errors(root, tracked))
+            plan = yaml.safe_load(team_trial_plan.read_bytes())
+            if prospective is not None or plan.get("candidate_binding") != binding or manifest.get("approval_candidate") != binding:
+                errors.append("patch trial and manifest must bind the exact candidate")
+            wheel_errors, metadata = validate_wheel(wheel)
+            errors.extend(wheel_errors)
+            errors.extend(validate_manifest(manifest_path, wheel, product_version))
+            if metadata.get("product_version") != product_version:
+                errors.append("patch wheel version mismatch")
+            artifacts = binding_digest({key: sha256(path) for key, path in (
+                ("wheel", wheel), ("manifest", manifest_path), ("archive", archive_path), ("checksums", checksums))})
+            trial_digest = binding_digest({key: value for key, value in plan.items() if key != "approvals"})
+            if trial_snapshot != sha256(team_trial_plan):
+                errors.append("trial plan changed during verification")
+            trial["trial_sha256"] = trial_digest
+            trial["release_artifact_set_sha256"] = artifacts
+            if plan.get("trial_wheel_sha256") != sha256(wheel):
+                errors.append("trial wheel digest mismatch")
+            for approval in plan["approvals"]:
+                if approval.get("status") == "approved" and (
+                    approval.get("candidate_binding_sha256") != binding_digest(binding)
+                    or approval.get("release_artifact_set_sha256") != artifacts
+                    or approval.get("trial_sha256") != trial_digest
+                ):
+                    errors.append("patch approval must bind candidate, trial and assets: " + approval["role"])
+        except (OSError, ValueError, KeyError, AttributeError, TypeError, zipfile.BadZipFile, yaml.YAMLError) as exc:
+            errors.append("invalid patch release binding: " + str(exc))
     head = git_result(root, "rev-parse", "HEAD")
     status = git_result(root, "status", "--porcelain")
     head_sha = head.stdout.strip() if head.returncode == 0 else None
@@ -117,6 +155,7 @@ def evaluate(
         "archive": str(archive_path),
         "checksums": str(checksums),
         "team_trial": trial,
+        "team_trial_errors": trial_errors if prospective is None else investigation_quality["errors"],
         "investigation_quality": investigation_quality,
         "errors": errors,
         "automatic_release_authorized": False,
@@ -165,13 +204,8 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if args.team_trial_report:
-        if prospective is None:
-            trial_errors, trial_details = validate_team_trial(
-                args.team_trial_plan.resolve(), args.root.resolve() / "VERSION", require_passed=True,
-            )
-        else:
-            trial_errors = report["errors"]
-            trial_details = report["team_trial"]
+        trial_errors = report.get("team_trial_errors", report["errors"])
+        trial_details = report["team_trial"]
         trial_report = {
             "status": "passed" if not trial_errors else "blocked",
             "errors": trial_errors,

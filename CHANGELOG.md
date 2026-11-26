@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 candidate
+
+- Preflight all skill destinations and recover interrupted updates on retry.
+- Print copyable task selection and resume commands with tasks list --handoff.
+- Evaluate frozen release assets and bind patch approvals to their trial evidence.
+
 ## 0.18.0 - 2026-11-25
 
 - Release bounded read-only source investigation, explicit fragment reads, cache reuse and recovery by report hash.

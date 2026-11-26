@@ -1599,3 +1599,8 @@ clean-generated:
 	rm -rf ./.generated
 
 clean-all-generated: clean-runtime clean-generated
+
+.PHONY: release-readiness-frozen
+release-readiness-frozen:
+	@test -n "$(RELEASE_EXPECTED_COMMIT)" && test "$$(git rev-parse HEAD)" = "$(RELEASE_EXPECTED_COMMIT)" || { echo "release candidate commit mismatch"; exit 2; }
+	$(PYTHON) scripts/release_readiness.py --root "$(CURDIR)" --wheel "$(RELEASE_WHEEL)" --manifest "$(RELEASE_MANIFEST)" --archive "$(RELEASE_ARCHIVE)" --checksums "$(RELEASE_CHECKSUMS)" --team-trial-plan "$(TEAM_TRIAL_PLAN)" --team-trial-report "$(TEAM_TRIAL_REPORT)" --output "$(RELEASE_READINESS)"

@@ -6,7 +6,7 @@ import argparse
 import json
 import os
 import site
-import shutil
+import shlex
 import subprocess
 import sys
 import time
@@ -152,34 +152,23 @@ def command_install_skills(args: argparse.Namespace) -> int:
         default_target, default_mode = INSTALL_PROFILES[args.runtime]
     target = Path(args.target or default_target).expanduser().resolve()
     mode = default_mode if args.mode == "auto" else args.mode
-    target.mkdir(parents=True, exist_ok=True)
-    installed: list[str] = []
-    for name in published_skill_names(root):
-        source = (root / "skills" / name).resolve()
-        destination = target / name
-        if not source.is_dir():
-            raise CliError(f"published skill directory is missing: {source}")
-        if mode == "symlink" and destination.is_symlink() and destination.resolve() == source:
-            installed.append(name)
-            continue
-        if destination.exists() or destination.is_symlink():
-            if not args.force:
-                raise CliError(f"skill destination already exists: {destination}; use --force to replace it")
-            if destination.is_dir() and not destination.is_symlink():
-                shutil.rmtree(destination)
-            else:
-                destination.unlink()
-        if mode == "symlink":
-            destination.symlink_to(source, target_is_directory=True)
-        else:
-            shutil.copytree(source, destination)
-            if args.runtime == "hermes":
-                add_hermes_requirements(destination / "SKILL.md")
-            (destination / ".cirrodata-install.json").write_text(
-                json.dumps({"product_version": __version__, "runtime": args.runtime, "mode": mode}, indent=2) + "\n",
-                encoding="utf-8",
-            )
-        installed.append(name)
+    from .skill_install import install
+
+    installed = published_skill_names(root)
+    sources = {name: (root / "skills" / name).resolve() for name in installed}
+
+    def prepare_copy(destination):
+        if args.runtime == "hermes":
+            add_hermes_requirements(destination / "SKILL.md")
+        (destination / ".cirrodata-install.json").write_text(
+            json.dumps({"product_version": __version__, "runtime": args.runtime, "mode": mode}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    try:
+        install(target, sources, mode=mode, force=args.force, prepare_copy=prepare_copy)
+    except (OSError, ValueError) as exc:
+        raise CliError(str(exc)) from exc
     print(
         f"Installed {len(installed)} CirroData Skills into {target} "
         f"(runtime={args.runtime}, mode={mode})"
@@ -398,6 +387,14 @@ def command_issue_bind(args: argparse.Namespace) -> int:
 
 def command_tasks_list(args: argparse.Namespace) -> int:
     tasks = list_tasks(args.workspace)
+    if getattr(args, "handoff", False):
+        for task in tasks:
+            command = shlex.join(["cirrodata-skills", "tasks", "resume", "--workspace",
+                                  str(Path(args.workspace).expanduser().resolve()), "--run-id", task["run_id"]])
+            print(f"{task['run_id']}  {task.get('summary') or ''}\n  {command}")
+        if not tasks:
+            print("No tasks in this workspace.")
+        return 0
     if args.json:
         print(json.dumps(tasks, indent=2, ensure_ascii=False))
     else:
@@ -437,6 +434,13 @@ def command_tasks_resume(args: argparse.Namespace) -> int:
         allow_descendant_head=report.get("authoritative_stage") in {"commit_complete", "delivery"},
     )
     report["binding_check"] = "post_execution_read_only" if post_execution else "strict_clean_baseline"
+    if not args.json and report.get("authoritative_stage") == "inputs_bound":
+        args_base = ["--workspace", str(workspace), "--run-id", args.run_id]
+        print("Read-only investigation (set INDEX_DIR to the index for the bound source tree):")
+        print(shlex.join(["cirrodata-skills", "replay", "investigate-v2", *args_base])
+              + ' --index-dir "${INDEX_DIR:?set the exact-tree index path}"')
+        print("Repair workflow (inspect prerequisites before choosing execution):")
+        print(shlex.join(["cirrodata-skills", "replay", "status", *args_base]))
     print_summary(report, json_output=args.json)
     return 0
 
@@ -931,7 +935,11 @@ def build_parser() -> argparse.ArgumentParser:
         add_environment_argument(task, "--workspace", "CIRRODATA_WORKSPACE")
         if name in {"resume", "diagnose"}:
             add_environment_argument(task, "--run-id", "RUN_ID")
-        if name != "diagnose":
+        if name == "list":
+            view = task.add_mutually_exclusive_group()
+            view.add_argument("--handoff", action="store_true", help="Show task names and copyable resume commands")
+            view.add_argument("--json", action="store_true")
+        elif name != "diagnose":
             task.add_argument("--json", action="store_true")
         task.set_defaults(handler=handler)
 
