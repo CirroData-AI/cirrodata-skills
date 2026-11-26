@@ -123,5 +123,5 @@ cirrodata-skills status --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
 
 Use the issue template, put explicit evidence under `WORKSPACE/inputs/RUN_ID`, then run `doctor`,
 `bootstrap` and `status`. Supply attachments with separate `--evidence` arguments. Resume with
-`bootstrap-check` before following the next command from `status`. Only Doris `branch-3.1` is currently
-qualified; successful repository checks do not establish 4.0/4.1 compatibility.
+`bootstrap-check` before following the next command from `status`. Doris `branch-3.1` has qualified cases. For 4.0.8 and 4.1.4.1, check whether the specific
+revision, platform and scenario match a recorded run in the [compatibility matrix](compatibility-matrix.md).

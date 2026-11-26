@@ -23,6 +23,7 @@
 
 ## 维护与评估
 
+- 修改控制面之前，可先核对 CLI、运行工作区、Doris 工作树和各阶段的读写关系。[模块架构](architecture.md)
 - 变更定位规则或引入案例时，先核对评估用途与证据要求。[定位规则治理](localization-governance.md) · [评估录入](evaluation-intake.md)
 - 核对两份安装包的配对调查时，先准备准确的源码树、索引和试用输入。[配对调查预检](prospective-investigation-operator.md)
 - 筹备发布时，以待发布版本的说明确定门禁。以下两份手册记录 v0.17.0 的流程，包含该版特定的命令、案例和审批条件。[v0.17.0 发布清单](release-checklist.md) · [v0.17.0 操作手册](release-operator-runbook.md)
