@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 0.18.0 stable release
+## 0.18.1 stable release
 
-The current stable release is `v0.18.0@a49e6bc602359d51a299bf240f28448b71a812b3`. The [release notes](docs/v0.18.0-release-notes.md) cover installation, rollback to 0.17.0, and bounded read-only investigation. Keep the frozen comparison and existing approval gates. The release decision accepts the missing historical pair for #66024 for this release alone. Localization quality for that case remains unverified. Storage/recovery and authorization/transaction each have one independently scorable case. See the [release acceptance](docs/v0.18.0-release-acceptance.md).
+The current stable release is `v0.18.1@a32e86048ec3960f00012f718d46979e229fd0d6`. Use the released wheel for installation and task handoff. The previous stable release is 0.18.0. Its localization scores and the missing historical pair for #66024 remain historical references. [Release notes](docs/v0.18.1-release-notes.md) · [Release acceptance](docs/v0.18.1-release-acceptance.md)
 
 ## What this repository is
 
@@ -200,7 +200,7 @@ row must land in the same commit. Product-level changes go in root `CHANGELOG.md
 
 0.15.0 evaluation intake and read-only `replay diagnose` development acceptance is complete;
 that version was released with both release-role approvals and passing final clean-commit gates. The authoritative
-scope is `docs/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
+scope is `docs/archive/v0.15.0/acceptance/v0.15.0-acceptance-review.md`: label proposals are not human-approved, and
 prospective community cases with public solutions are excluded from held-out claims.
 
 0.16.0 was released from the frozen 0.15.0 baseline, with explicit
@@ -208,7 +208,7 @@ dual-role approval and passing final clean-commit gates on 2026-10-21. Tag `v0.1
 `d27839c0547369c9dbcbc314eac76338aaa23a0f`. `replay investigate` is a separate read-only Git-tree identifier-clue report, not a
 Context Pack or Manifest. It must not grant editable files, infer test assertion coverage,
 replace first predictions, or bypass existing planning/Executor gates. See
-`docs/v0.16.0-release-acceptance.md` and `docs/v0.16.0-release-notes.md` for bounded acceptance and known limits.
+`docs/archive/v0.16.0/acceptance/v0.16.0-release-acceptance.md` and `docs/releases/v0.16.0.md` for bounded acceptance and known limits.
 Clean comparison found non-deterministic explanation-list ordering, not changes to structured scope,
 scores, tests or authorization. Do not claim byte-identical explanations or new held-out generalization.
 The path-free `knowledge-map/investigation-semantics.yaml` projects bounded SQL features for

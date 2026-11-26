@@ -30,6 +30,18 @@ def release_jdk_errors(workflow: dict) -> list[str]:
 
 
 class ReleaseGovernanceTest(unittest.TestCase):
+    def test_archived_development_plan_matches_historical_audit(self):
+        root = Path(__file__).resolve().parents[1]
+        audit = root / "evaluation/evidence/0.16.0/p1-formal-d9ff91e-v1/plan-audit.json"
+        expected = json.loads(audit.read_text(encoding="utf-8"))["original_plan_sha256"]
+        docs = root / "docs"
+        for directory in (docs, docs / "archive/v0.16.0/development"):
+            with self.subTest(directory=directory):
+                plan = directory / "v0.16.0-development-plan.md"
+                self.assertEqual(expected, hashlib.sha256(plan.read_bytes()).hexdigest())
+                for name in ("v0.16.0-scope-freeze.md", "v0.16.0-development-validation.md"):
+                    self.assertTrue((directory / name).is_file(), name)
+
     def test_release_ci_selects_jdk_17_before_installed_smoke(self):
         root = Path(__file__).resolve().parents[1]
         workflow = yaml.safe_load((root / '.github/workflows/ci.yml').read_text())

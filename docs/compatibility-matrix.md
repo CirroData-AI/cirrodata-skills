@@ -18,11 +18,11 @@
 0.16.0 增加独立只读源码调查及人工审核后的 narrowing-only 衔接，不扩大下表运行资格。
 clean 99a172c 的九案例静态回放和三分支六组结构化源码选择通过；历史 FE/BE 修复沿用
 原 a636bf3 运行绑定。说明列表顺序不保证跨进程字节一致，不影响这些结构化结论。
-不声明新的 held-out、通用定位精度或整分支资格。见 [0.16.0 发布验收](v0.16.0-release-acceptance.md)。
+不声明新的 held-out、通用定位精度或整分支资格。见 [0.16.0 发布验收](archive/v0.16.0/acceptance/v0.16.0-release-acceptance.md)。
 
 0.15.0 的评估治理与只读诊断已完成开发验收并发布，不改变下表的运行资格。
 新问题在 4.0/4.1 缺少已审核语义映射时仍会阻断，不能把观察 run 资格理解成任意 issue
-均可定位、修改和执行。详见 [0.15.0 验收边界](v0.15.0-acceptance-review.md)。
+均可定位、修改和执行。详见 [0.15.0 验收边界](archive/v0.15.0/acceptance/v0.15.0-acceptance-review.md)。
 
 | 维度 | 支持状态 | 说明 |
 |---|---|---|
@@ -63,7 +63,7 @@ runner 汇总通过解释为三个领域均有严格 tests_executed。见 `docs/
 
 0.14.0 在以上 0.13.0 记录基础上增加准确 4.1 发布基线的四套官方回归，以及独立 BE
 历史闭环和两个提交绑定的受控阶段恢复。实际范围见
-[0.14.0 验收汇总](v0.14.0-acceptance-review.md)，不能将旧版 4.1 inventory-only 记录
+[0.14.0 验收汇总](archive/v0.14.0/acceptance/v0.14.0-acceptance-review.md)，不能将旧版 4.1 inventory-only 记录
 重写为当时已有执行资格，也不把本版单个 BE 闭环外推至 FE/LOAD。
 
 Hermes 或其他 Agent 的公开 repair cycle 必须从 `repair-cycle-input.json` 开始。该契约只允许显式

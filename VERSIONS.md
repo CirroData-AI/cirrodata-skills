@@ -1,8 +1,8 @@
 # CirroData Skills version inventory
 
-`VERSION` is the sole product-version source. The current stable release is `0.18.0`, released on 2026-11-25.
-Release binding: `v0.18.0@a49e6bc602359d51a299bf240f28448b71a812b3`.
-The previous stable `0.17.0` assets remain available for rollback.
+`VERSION` is the sole product-version source. The current stable release is `0.18.1`, released on 2026-11-26.
+Release binding: `v0.18.1@a32e86048ec3960f00012f718d46979e229fd0d6`.
+The previous stable `0.18.0` assets remain available for rollback.
 
 The [release notes by version](docs/releases/README.md) link each published tag to its notes and downloads.
 The opt-in [0.18.0rc1 preview](docs/releases/v0.18.0-rc1.md) was published on 2026-11-25.
@@ -22,7 +22,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
-| 0.18.1 | development candidate | Batch installation recovery, task handoff and exact-asset release checks. Fresh trials and approvals pending. |
+| 0.18.1 | released stable | Batch installation recovery, verified investigation handoff and frozen release checks. Four trials passed and both roles approved the published assets. [Acceptance](docs/v0.18.1-release-acceptance.md). |
 | 0.18.0 | released stable | Bounded read-only source investigation and recovery. Frozen first-pass duties 8/9; 12 independently scorable cases, with one each in storage/recovery and authorization/transaction. The #66024 historical pair is missing and localization quality for that case is unverified. [Release acceptance](docs/v0.18.0-release-acceptance.md). |
 | 0.18.0rc1 | released prerelease | Opt-in read-only source investigation. The preview keeps its own evidence and release tag. |
 | 0.17.0 | released stable | Review-gated exact-baseline Manifest/assertion handoff; #68716 strict issue_verified and #69490 baseline-inapplicable blocking. 572 tests, bounded non-regression, six-job CI, final clean package/readiness and fresh candidate-bound approvals passed. Six assets downloaded and verified; no two-repair, held-out or whole-branch claim. |

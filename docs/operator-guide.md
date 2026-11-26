@@ -5,7 +5,7 @@
 
 ## 1. 确认支持范围并准备问题
 
-当前已验收的 Doris 分支为 `branch-3.1`。4.0、4.1 和 main 尚未完成兼容资格验证。
+`branch-3.1` 有已验收的定位回归集。4.0 和 4.1 的资格限于兼容矩阵中列出的具体提交、环境和场景；Doris `main` 尚无整分支资格。
 `doctor` 成功只表示其检查的安装、仓库或环境条件满足要求，不代表目标分支的定位规则、测试与
 修复链路已适配。详细边界见 [兼容矩阵](compatibility-matrix.md)。
 
@@ -123,5 +123,5 @@ cirrodata-skills status --workspace "$CIRRODATA_WORKSPACE" --run-id "$RUN_ID"
 
 Use the issue template, put explicit evidence under `WORKSPACE/inputs/RUN_ID`, then run `doctor`,
 `bootstrap` and `status`. Supply attachments with separate `--evidence` arguments. Resume with
-`bootstrap-check` before following the next command from `status`. Only Doris `branch-3.1` is currently
-qualified; successful repository checks do not establish 4.0/4.1 compatibility.
+`bootstrap-check` before following the next command from `status`. Doris `branch-3.1` has qualified cases. For 4.0.8 and 4.1.4.1, check whether the specific
+revision, platform and scenario match a recorded run in the [compatibility matrix](compatibility-matrix.md).
