@@ -389,6 +389,16 @@ def validate_consumed_review(root: Path, manifest: dict) -> list[dict]:
     lineage = manifest.get('artifact_metadata', {}).get('parent_artifacts', [])
     approved_parent = any(Path(item.get('path', '')).parts[-2:] == ('scope-review', 'approved.json')
                           for item in lineage)
+    plan_path = inputs.get("patch_plan")
+    if plan_path and Path(plan_path).is_file():
+        plan = document(Path(plan_path))
+        reviewed = (plan.get("inputs") or {}).get("scope_review")
+        if reviewed and (
+            str(path) != reviewed
+            or not approved_parent
+            or not manifest.get("scope_proposal_token")
+        ):
+            raise QualificationError('consumed Manifest lost its per-case scope approval')
     if approved_parent or 'scope_proposal_token' in manifest or manifest.get('reviewed_exceptions') or manifest.get('reviewed_parity') or (path.is_file() and document(path).get('format') == 'cirrodata.new-scope/v1'):
         from .scope_proposal import check_consumed
         return check_consumed(root, manifest, path)

@@ -710,12 +710,33 @@ def command_replay_review(args: argparse.Namespace) -> int:
             if args.replay_command == 'scope-intake':
                 result = scope.intake(*common, Path(args.investigation), args.selection, args.source_sha256, preview=args.preview)
             elif args.replay_command == 'scope-prepare':
-                result = scope.prepare(*common, Path(args.investigation), Path(args.selection))
+                if args.intake_token:
+                    from . import scope_resume
+
+                    result = scope_resume.prepare(
+                        *common,
+                        args.intake_token,
+                        Path(args.investigation),
+                        Path(args.selection),
+                        preview=args.preview,
+                    )
+                else:
+                    scope.require(
+                        not args.preview, "--preview needs a sealed --intake-token"
+                    )
+                    result = scope.prepare(*common, Path(args.investigation), Path(args.selection))
             elif args.replay_command == 'scope-check':
-                scope.verify(*common, args.approval_token)
+                proposal = scope.verify(*common, args.approval_token)
                 result = {'status':'evidence_checked','allowed_files':[]}
+                if proposal.get("origin"):
+                    result.update(
+                        origin=proposal["origin"],
+                        reviewed_evidence=proposal["bindings"],
+                        counterevidence=proposal["selection"]["counterevidence"],
+                        execution_authorized=False,
+                    )
             else:
-                result = {'approved_review':str(scope.approve(*common, args.approval_token, args.reviewer)), 'execution_authorized':False}
+                result = {'approved_review':str(scope.approve(*common, args.approval_token, args.reviewer,args.resolution)), 'execution_authorized':False}
         elif args.replay_command == 'review-prepare':
             result = prepare_review(control_plane_root(), Path(args.workspace), args.run_id,
                                     Path(args.investigation), Path(args.selection))
@@ -892,8 +913,19 @@ def build_parser() -> argparse.ArgumentParser:
         review = replay_commands.add_parser(name, help=('Propose or independently check and approve newly discovered run-bound scope' if name.startswith('scope-') else 'Review declared candidates or narrow an existing Manifest'))
         add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
         add_environment_argument(review, '--run-id', 'RUN_ID')
-        if name == 'scope-intake':
+        if name == "scope-approve":
+            review.add_argument(
+                "--resolution",
+                help="Run-bound independent decision for an unmapped planning attempt",
+            )
+        if name == "scope-prepare":
+            review.add_argument(
+                "--intake-token",
+                help="Submit a sealed intake from an unmapped native planning attempt",
+            )
+        if name in ('scope-intake','scope-prepare'):
             review.add_argument('--preview', action='store_true', help='Check selection without writing a receipt')
+        if name == 'scope-intake':
             review.add_argument('--source-sha256', help='Verify an archived first-round report at an absolute path')
         if name in ('review-prepare','scope-prepare','scope-intake'):
             review.add_argument('--investigation', required=True)

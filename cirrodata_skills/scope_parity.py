@@ -1,6 +1,7 @@
 """Bound literal/column parity plan, with an implementation citation on each side."""
 
 import re
+from decimal import Decimal
 from pathlib import PurePosixPath
 from .localization_review import tree_text
 from .qualification import QualificationError
@@ -30,7 +31,7 @@ def bind(repo, base, proposal, citations, tests):
     if proposal is None:
         return None
     require(
-        set(proposal)
+        set(proposal) - {"control"}
         == {
             "fe",
             "be",
@@ -83,6 +84,38 @@ def bind(repo, base, proposal, citations, tests):
             "named implementation has no cited value computation",
         )
 
+    primary_rows = check_pair(proposal, tests, require_contrast=True)
+    if "control" in proposal:
+        control = proposal["control"]
+        require(
+            isinstance(control, dict)
+            and set(control)
+            == {"table", "operand", "literal_tag", "column_tag", "setup_sql"},
+            "control must name its input, separate table, setup and two tags",
+        )
+        pair = {**proposal, **control}
+        require(
+            control["table"] != proposal["table"]
+            and control["operand"] != proposal["operand"]
+            and len(
+                {
+                    item[key]
+                    for item in (control, proposal)
+                    for key in ("literal_tag", "column_tag")
+                }
+            )
+            == 4,
+            "independent control fixture and four distinct tags required",
+        )
+        control_rows = check_pair(pair, tests, require_contrast=False)
+        require(
+            primary_rows != control_rows,
+            "negative control must distinguish the expected results",
+        )
+    return proposal
+
+
+def check_pair(proposal, tests, *, require_contrast):
     table, column, operand, expr = [
         proposal[k] for k in ("table", "column", "operand", "expression")
     ]
@@ -120,14 +153,35 @@ def bind(repo, base, proposal, citations, tests):
         and isinstance(proposal["faulty_rows"], list)
         and len(proposal["faulty_rows"]) == 1
         and len(proposal["faulty_rows"][0]) == 1
-        and proposal["faulty_rows"] != a["expected_rows"],
+        and (not require_contrast or proposal["faulty_rows"] != a["expected_rows"]),
         "same scalar and contrasting observed/expected result required",
     )
-    return proposal
+    return a["expected_rows"]
+
+
+def zero_control(parity):
+    """The release seat requires a nonzero case and a zero control of the same typed form."""
+    if not parity or "control" not in parity:
+        return False
+    number = r"[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[-+]?[0-9]+)?"
+
+    def parts(operand):
+        match = re.fullmatch(
+            r"CAST\(\s*'(" + number + r")'\s+AS\s+(DOUBLE)\s*\)", operand, re.I
+        )
+        return Decimal(match[1]) if match else None
+
+    value = parts(parity["operand"])
+    return value is not None and value != 0 and parts(parity["control"]["operand"]) == 0
 
 
 def check_setup(source, parity):
     from .sql_assertion_evidence import TOKENS
+
+    if "control" in parity:
+        pair = {**parity, **parity["control"]}
+        del pair["control"]
+        check_setup(source, pair)
 
     tokens = list(TOKENS.finditer(source))
     indexes = [

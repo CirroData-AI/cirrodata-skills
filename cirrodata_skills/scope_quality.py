@@ -46,6 +46,47 @@ def check(condition, message):
         raise ValueError(message)
 
 
+def frozen_input_matches(workspace, contract, expected_hash):
+    """Accept the original attachment alone or the exact public issue draft rendering it."""
+    from .issue_intake import DRAFT_SCHEMA, read_draft, render_issue
+    from .qualification import safe_file
+
+    rows = contract["evidence"]
+    if [row["sha256"] for row in rows] == [expected_hash]:
+        return True
+    if len(rows) != 2 or rows[1]["sha256"] != expected_hash:
+        return False
+    directory = Path(contract["input_root"])
+    raw = safe_file(directory, Path(rows[1]["path"]).relative_to(directory).as_posix())
+    rendered = safe_file(directory, "issue.md")
+    if Path(rows[0]["path"]) != rendered or sha256_file(raw) != expected_hash:
+        return False
+    draft = read_draft(str(workspace), contract["run_id"])
+    source = document(raw)
+    reproduction = source["reproduction"]
+    fields = {
+        "description": source["description"],
+        "reproduction": reproduction["sql"],
+        "actual": reproduction["actual"],
+        "expected": reproduction["expected"],
+        "version": contract["repository"]["base_sha"],
+    }
+    return (
+        draft["schema_version"] == DRAFT_SCHEMA
+        and draft["run_id"] == contract["run_id"]
+        and contract["query"] == fields["description"].strip()
+        and draft["fields"] == {key: value.strip() for key, value in fields.items()}
+        and draft["issue_ref"] == source["issue_ref"]
+        and draft["validation_purpose"] == "historical_replay"
+        and draft["evidence_kinds"] == ["baseline_commit"]
+        and draft["attachments"]
+        == [{"name": raw.name, "sha256": expected_hash, "size": raw.stat().st_size}]
+        and raw.name == "attachment-01-" + source["issue_ref"].split("#")[-1] + ".yaml"
+        and rendered.read_bytes() == render_issue(draft).encode("utf-8")
+        and rows[0]["sha256"] == sha256_file(rendered)
+    )
+
+
 def check_launch(reader, ref, commit, wheel, report, contract_sha):
     record = reader.read(ref)
     argv = record["argv"]
@@ -490,7 +531,7 @@ def verify_quality(root, plan_path):
             check(
                 run not in seen
                 and contract["repository"]["base_sha"] == base
-                and [x["sha256"] for x in contract["evidence"]] == [input_hash],
+                and frozen_input_matches(workspace, contract, input_hash),
                 "frozen seat identity mismatch",
             )
             seen.add(run)
@@ -533,9 +574,10 @@ def verify_quality(root, plan_path):
                     "proposal operator differs",
                 )
                 if number == "68714":
+                    from .scope_parity import zero_control
                     check(
-                        proposal["bindings"].get("parity"),
-                        "independently reviewed literal/column parity required",
+                        zero_control(proposal["bindings"].get("parity")),
+                        "independently reviewed DOUBLE literal/column parity and a zero control required",
                     )
             if number in RUNS:
                 path = inside(

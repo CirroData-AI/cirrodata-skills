@@ -1315,6 +1315,60 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
     spec_change = read_json(args.spec_change)
     evidence = read_yaml(args.evidence)
 
+    case_receipt = (patch_plan.get("inputs") or {}).get("scope_review")
+    reviewed_parents = [
+        row
+        for row in patch_plan.get("artifact_metadata", {}).get("parent_artifacts", [])
+        if Path(row["path"]).parts[-2:] == ("scope-review", "approved.json")
+    ]
+    if reviewed_parents and (
+        len(reviewed_parents) != 1 or case_receipt != reviewed_parents[0]["path"]
+    ):
+        raise ValueError("missing or changed per-case scope approval in native plan")
+    if case_receipt:
+        try:
+            from cirrodata_skills import scope_resume
+        except ModuleNotFoundError:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from cirrodata_skills import scope_resume
+        case_root = Path(__file__).resolve().parents[1]
+        case_path = Path(case_receipt)
+        case_run, case_contract, case_proposal = scope_resume.approved(
+            case_root, case_path, patch_plan["inputs"]["repo_dir"]
+        )
+        if (
+            args.candidate_patch
+            or args.force_allow_manifest
+            or args.select_localization_group
+            or args.localization_review
+            and Path(args.localization_review).resolve() != case_path
+            or Path(args.output_dir).resolve() != case_run / "patch-apply"
+        ):
+            raise ValueError(
+                "reviewed native resume cannot use scope overrides or another output directory"
+            )
+        suites = [r["path"] for r in case_proposal["bindings"]["test_reviews"]]
+        golden = (
+            "required"
+            if scope_resume.scope.output_paths(
+                case_proposal["bindings"]["test_reviews"]
+            )
+            else "none"
+        )
+        if (
+            set(args.required_test or []) - set(suites)
+            or set(args.regression_test_path or []) - set(suites)
+            or args.regression_test_action not in ("auto", "modify_existing")
+            or args.regression_golden_output not in ("", "auto", golden)
+        ):
+            raise ValueError(
+                "explicit regression configuration conflicts with reviewed scope"
+            )
+        args.required_test = suites
+        args.regression_test_path = suites
+        args.regression_test_action = "modify_existing"
+        args.regression_golden_output = golden
+        args.localization_review=str(case_path)
     pp = patch_permission_state(patch_plan)
     ev = evidence_state(evidence)
     ranked = collect_ranked_paths(patch_plan, context_pack, spec_change)
@@ -1610,6 +1664,36 @@ def build_manifest(args: argparse.Namespace) -> Dict[str, Any]:
             manifest['blocked_reasons'] = ['semantic_review_required']
         manifest['review_context_files'] = unique_preserve([*manifest['review_context_files'], *allowed_prod])
         manifest['allowed_files'] = []
+    if case_receipt:
+        native = attach_artifact_metadata(
+            manifest,
+            schema_version=SCHEMA_VERSION,
+            artifact_type="patch_edit_manifest",
+            producer_name="apply_patch_plan.py",
+            producer_version=SCRIPT_VERSION,
+            output_path=case_run / "patch-apply/patch-edit-manifest.json",
+            parent_paths=[
+                args.patch_plan,
+                args.context_pack,
+                args.spec_change,
+                args.evidence,
+            ],
+        )
+        scope_resume.check_native(
+            case_root, case_run, case_contract, case_proposal, native, case_path
+        )
+        original = case_run / "scope-review/native-source.json"
+        if original.exists():
+            previous = scope_resume.document(scope_resume.inside(case_run, original))
+            scope_resume.check_native(
+                case_root, case_run, case_contract, case_proposal, previous, case_path
+            )
+            if scope_resume.scope.authority_fields(
+                previous
+            ) != scope_resume.scope.authority_fields(native):
+                raise ValueError("native scope differs from sealed generation")
+        else:
+            scope_resume.scope.seal(case_run,original.name,native)
     if getattr(args, 'localization_review', ''):
         try:
             from cirrodata_skills.localization_review import narrow_manifest

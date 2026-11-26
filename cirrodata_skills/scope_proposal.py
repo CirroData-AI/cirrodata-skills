@@ -282,6 +282,18 @@ def selection_facts(repo, base, report, selection, limit, existing):
     return production, test_reviews, context_reviews, edits, outputs, parity
 
 
+def intake_budget(report):
+    keys = (
+        "max_files",
+        "matched_files",
+        "selected_files",
+        "files_truncated",
+        "inspected_bytes",
+        "max_source_bytes",
+    )
+    return {key: report["budget"].get(key) for key in keys}
+
+
 def intake(
     root,
     workspace,
@@ -306,7 +318,6 @@ def intake(
     else:
         path = inside(run, Path(report_path))
     report = investigation(root, run, contract, path)
-    budget = report["budget"]
     inspected = [
         {"path": r["path"], "blob_id": r["blob_id"]}
         for r in report["files"]
@@ -321,17 +332,7 @@ def intake(
         "input_sha256": report["input_sha256"],
         "investigation_sha256": sha256_file(path),
         "inspected_production": inspected,
-        "budget": {
-            k: budget.get(k)
-            for k in (
-                "max_files",
-                "matched_files",
-                "selected_files",
-                "files_truncated",
-                "inspected_bytes",
-                "max_source_bytes",
-            )
-        },
+        "budget": intake_budget(report),
         "allowed_files": [],
         "allowed_test_files": [],
         "execution_authorized": False,
@@ -424,27 +425,45 @@ def verify(root, workspace, run_id, token, *, post_execution=False):
         and proposal["execution_authorized"] is False,
         "proposal identity, digest or authority mismatch",
     )
-    bound = derive(
-        root,
-        run,
-        contract,
-        proposal["original"],
-        proposal["investigation"],
-        proposal["selection"],
-    )
+    if proposal.get("origin"):
+        from . import scope_resume
+
+        require(proposal["origin"] == scope_resume.KIND, "unknown proposal origin")
+        bound = scope_resume.facts(root, run, contract, proposal)
+    else:
+        bound = derive(
+            root,
+            run,
+            contract,
+            proposal["original"],
+            proposal["investigation"],
+            proposal["selection"],
+        )
     require(bound == proposal["bindings"], "proposal evidence drift")
     return proposal
 
 
-def approve(root, workspace, run_id, token, reviewer):
+def approve(root, workspace, run_id, token, reviewer, resolution=None):
     proposal = verify(root, workspace, run_id, token)
-    current = document(
-        inside(
-            run_directory(workspace, run_id),
-            run_directory(workspace, run_id) / "patch-apply/patch-edit-manifest.json",
+    run, _ = bound_contract(workspace, run_id)
+    decision = None
+    if proposal.get("origin"):
+        from .scope_resume import reviewer_decision
+
+        require(
+            resolution is not None, "provide --resolution with independent findings"
         )
-    )
-    require(current == proposal["original"], "source Manifest changed before approval")
+        decision = document(inside(run, Path(resolution)))
+        reviewer_decision(proposal, reviewer, decision)
+    else:
+        current = document(
+            inside(
+                run_directory(workspace, run_id),
+                run_directory(workspace, run_id)
+                / "patch-apply/patch-edit-manifest.json",
+            )
+        )
+        require(current == proposal["original"], "source Manifest changed before approval")
     require(
         reviewer.strip()
         and reviewer.strip().casefold()
@@ -459,6 +478,8 @@ def approve(root, workspace, run_id, token, reviewer):
         "reviewer": reviewer.strip(),
         "approved_at": now_iso(),
     }
+    if decision is not None:
+        receipt["resolution"]=decision
     return seal(run, "approved.json", receipt)
 
 
@@ -485,7 +506,14 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
         != proposal["selection"]["proposer"].strip().casefold(),
         "invalid independent approval",
     )
-    original = proposal["original"]
+    if proposal.get("origin"):
+        from . import scope_resume
+
+        scope_resume.approved(root, path, repo, post_execution)
+        original = document(inside(run, run / "scope-review/native-source.json"))
+        scope_resume.check_native(root, run, contract, proposal, original, path)
+    else:
+        original=proposal["original"]
     candidate = dict(manifest)
     if (
         candidate.get("schema_version") == "1.1"
@@ -594,7 +622,8 @@ def check_consumed(root, manifest, path, *, post_execution=False):
     binding = document(path)["payload"]
     workspace, run_id = Path(binding["workspace"]), binding["run_id"]
     run, contract = scope_contract(workspace, run_id, post_execution)
-    original = document(inside(run, run / "scope-review/proposal.json"))["original"]
+    proposal = document(inside(run, run / "scope-review/proposal.json"))
+    original = (document(inside(run,run/"scope-review/native-source.json")) if proposal.get("origin") else proposal["original"])
     parent_bindings(run, contract, manifest, path)
     expected = materialize(
         root,
