@@ -226,6 +226,22 @@ def approved(root, path, repo, post_execution=False):
     return run, contract, proposal
 
 
+def case_mapping(proposal):
+    """Project the cold-checked, single-run decision into the planner's native format."""
+    bindings = proposal["bindings"]
+    return {
+        "id": "reviewed-" + proposal["intake_token"][:12],
+        "hypothesis": {
+            "layer": "case_scope",
+            "confidence": "medium",
+            "reason": "Independent scope review of this run",
+        },
+        "production_candidates": bindings["source_reviews"],
+        "test_candidates": bindings["test_reviews"],
+        "review_context": [row["path"] for row in bindings["context_reviews"]],
+    }
+
+
 def check_native(root, run, contract, proposal, manifest, approval):
     refs = scope.parent_bindings(run, contract, manifest)
     receipt_path = str(approval.resolve())

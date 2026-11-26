@@ -1168,18 +1168,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             raise ValueError(
                 "reviewed planning attempt differs from the frozen run, branch or evidence"
             )
-        facts = proposal["bindings"]
-        root_causes = [
-            RootCauseHypothesis(
-                id="reviewed-" + proposal["intake_token"][:12],
-                layer="case_scope",
-                confidence="medium",
-                reason="Independent scope review of this run",
-                production_candidates=[x["path"] for x in facts["source_reviews"]],
-                test_candidates=[x["path"] for x in facts["test_reviews"]],
-                review_context=[x["path"] for x in facts["context_reviews"]],
-            )
-        ]
+        root_causes = [RootCauseHypothesis.from_rule(scope_resume.case_mapping(proposal))]
     else:
         if scope_review:
             raise ValueError("case scope cannot replace an existing rule mapping")
