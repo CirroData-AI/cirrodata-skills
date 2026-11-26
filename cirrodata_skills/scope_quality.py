@@ -408,7 +408,7 @@ def reviewed_controls(reader, ref, binding, wheel):
                 + re.escape(case)
                 + r"(?:\."
                 + method
-                + r")?\) \.\.\. ok$"
+                + r")?\) \.\.\. (?:[^\n]*DeprecationWarning:[^\n]*\n(?:[ \t]+[^\n]*\n)?)?ok$"
             )
             check(
                 len(re.findall(pattern, raw)) == 1,

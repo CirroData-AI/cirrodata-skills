@@ -14,6 +14,8 @@ from tests import test_localization_review as historical
 
 
 def native_metadata(run, repo, original):
+    import os
+    from unittest.mock import patch
     from scripts.artifact_metadata import build_artifact_metadata
     from scripts.run_manifest import collect_repo_state
 
@@ -21,13 +23,14 @@ def native_metadata(run, repo, original):
     (run / "run-manifest.json").write_text(
         json.dumps({"run_id": run.name, "repo": state})
     )
-    original["artifact_metadata"] = build_artifact_metadata(
-        artifact_type="patch_edit_manifest",
-        producer_name="apply_patch_plan.py",
-        producer_version="fixture",
-        output_path=run / "patch-apply/patch-edit-manifest.json",
-        parent_paths=original["inputs"].values(),
-    )
+    with patch.dict(os.environ, {"RUN_ID": run.name, "RUN_MANIFEST": str(run / "run-manifest.json")}):
+        original["artifact_metadata"] = build_artifact_metadata(
+            artifact_type="patch_edit_manifest",
+            producer_name="apply_patch_plan.py",
+            producer_version="fixture",
+            output_path=run / "patch-apply/patch-edit-manifest.json",
+            parent_paths=original["inputs"].values(),
+        )
 
 
 class NewScopeTest(unittest.TestCase):
