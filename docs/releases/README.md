@@ -1,9 +1,10 @@
 # 版本说明目录
 
-按 GitHub Release 的实际发布日期（UTC）排列。每个标签对应一份本地说明。`v0.18.0` 是当前稳定版。开发计划、预先打包的候选和仅存在于 Git 的标签另行记录。
+按 GitHub Release 的实际发布日期（UTC）排列。每个标签对应一份本地说明。`v0.18.1` 是当前稳定版。开发计划、预先打包的候选和仅存在于 Git 的标签另行记录。
 
 | 版本 | 发布日期 | 类型 | 下载及线上说明 |
 | --- | --- | --- | --- |
+| [v0.18.1](../v0.18.1-release-notes.md) | 2026-11-26 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.1) |
 | [v0.18.0](../v0.18.0-release-notes.md) | 2026-11-25 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) |
 | [v0.18.0-rc1](v0.18.0-rc1.md) | 2026-11-25 | 预发布 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0-rc1) |
 | [v0.17.0](../v0.17.0-release-notes.md) | 2026-10-30 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.17.0) |

@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 0.18.0 stable release
+## 0.18.1 stable release
 
-The current stable release is `v0.18.0@a49e6bc602359d51a299bf240f28448b71a812b3`. The [release notes](docs/v0.18.0-release-notes.md) cover installation, rollback to 0.17.0, and bounded read-only investigation. Keep the frozen comparison and existing approval gates. The release decision accepts the missing historical pair for #66024 for this release alone. Localization quality for that case remains unverified. Storage/recovery and authorization/transaction each have one independently scorable case. See the [release acceptance](docs/v0.18.0-release-acceptance.md).
+The current stable release is `v0.18.1@a32e86048ec3960f00012f718d46979e229fd0d6`. Use the released wheel for installation and task handoff. The previous stable release is 0.18.0. Its localization scores and the missing historical pair for #66024 remain historical references. [Release notes](docs/v0.18.1-release-notes.md) · [Release acceptance](docs/v0.18.1-release-acceptance.md)
 
 ## What this repository is
 

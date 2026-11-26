@@ -18,7 +18,7 @@
 | --- | --- |
 | 已发布版本、各版说明和下载地址 | [发布目录](releases/README.md) |
 | v0.18.0 的安装、回退、实际评分与已知缺件 | [发布说明](v0.18.0-release-notes.md) · [正式验收](v0.18.0-release-acceptance.md) |
-| v0.18.1 开发候选的安装、工单交接和制品验收 | [准确候选使用说明](https://github.com/CirroData-AI/cirrodata-skills/blob/a32e86048ec3960f00012f718d46979e229fd0d6/docs/v0.18.1-release-notes.md) · [开发 PR #6](https://github.com/CirroData-AI/cirrodata-skills/pull/6) |
+| v0.18.1 稳定版的安装、工单交接、回退和签回 | [发布说明](v0.18.1-release-notes.md) · [正式验收](v0.18.1-release-acceptance.md) |
 | 查某次开发决策、回放、失败记录或审查 | [按版本查工程记录](archive/README.md) |
 
 ## 维护与评估

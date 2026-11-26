@@ -5,11 +5,9 @@
 
 CirroData Skills 帮助 CirroData / Apache Doris 内核开发者处理工单。给 Agent 一份核实过的问题描述和对应版本的源码，它可以查找相关实现和测试、生成候选补丁，并记录每一步使用的证据。
 
-**本源码构建 0.18.1 稳定性补丁候选。** [安装与自检](docs/v0.18.1-release-notes.md) · [开始只读调查](skills/doris-repair-cycle/references/read-only-investigation.md) · [接手已有任务](docs/v0.18.1-release-notes.md#安装与交接)
+当前稳定版本为 **0.18.1**，2026-11-26 发布。本版支持中断后的 Skill 安装恢复，接手工单时可核验已有首轮报告。团队下载、安装或回退请使用[稳定版发布说明](docs/v0.18.1-release-notes.md)。
 
-当前稳定版本为 **0.18.0**，2026-11-25 发布。支持在绑定的 Doris 源码与索引上做只读首轮调查、按需续读源码片段，以及凭报告哈希恢复和交接。编辑、测试执行、提交和发布各沿用现有审批。
-
-第一次使用可从[快速开始](#快速开始)进入。接手已有工单见[恢复任务](#恢复任务)，评估分支适用性见[已验证范围](#已验证范围)。升级或回退见[v0.18.0 发布说明](docs/v0.18.0-release-notes.md)，其他版本见[版本目录](docs/releases/README.md)。
+第一次使用可从[快速开始](#快速开始)进入。接手已有工单见[恢复任务](#恢复任务)，评估分支适用性见[已验证范围](#已验证范围)。历史版本见[版本目录](docs/releases/README.md)。
 
 ## 快速开始
 
@@ -22,10 +20,9 @@ python3 -m venv .venv-cirrodata
 . .venv-cirrodata/bin/activate
 ```
 
-稳定版可从 [v0.18.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) 下载 wheel，在目标 Python 环境中安装。附件校验与隔离安装步骤见[发布说明](docs/v0.18.0-release-notes.md)。
+从 [v0.18.1 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.1) 下载 wheel 并核对校验值。安装与回退步骤见[发布说明](docs/v0.18.1-release-notes.md)。
 
 ```bash
-# 已发布稳定版使用上方 Release 的 wheel。试用本源码对应的补丁候选时：
 python3 -m pip install ./cirrodata_skills-0.18.1-py3-none-any.whl
 
 cirrodata-skills --version
@@ -90,10 +87,10 @@ cirrodata-skills tasks resume
 
 ## 恢复任务
 
-在新终端重新激活安装环境，并设好原工作区路径。`tasks list` 列出该工作区的工单。选中一项后，把示例编号换成列表中的 RUN_ID。
+在新终端重新激活安装环境，并设好原工作区路径。`tasks list --handoff` 列出该工作区的工单和可复制的恢复命令。选中一项后，把示例编号换成列表中的 RUN_ID。
 
 ```bash
-cirrodata-skills tasks list --workspace "$CIRRODATA_WORKSPACE"
+cirrodata-skills tasks list --workspace "$CIRRODATA_WORKSPACE" --handoff
 cirrodata-skills tasks resume --workspace "$CIRRODATA_WORKSPACE" --run-id issue-12345-v1
 ```
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.18.1 candidate
+## 0.18.1 - 2026-11-26
 
 - Preflight all skill destinations and recover interrupted updates on retry.
 - Print copyable task selection and resume commands with tasks list --handoff.
