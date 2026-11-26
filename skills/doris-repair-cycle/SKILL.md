@@ -33,7 +33,7 @@ for mapping explanations, saved runtime options, environment checks and single-s
 For an explicitly requested read-only investigation, read
 [references/read-only-investigation.md](references/read-only-investigation.md): use the bound summary to
 separate read text, caller explanations and gaps, then select an exact request or record why to stop.
-
+For a discovered file outside this run's scope, keep it read-only and use `cirrodata-skills replay scope-prepare`; an independent reviewer uses `replay scope-check` and `replay scope-approve` with the same token. See `docs/v0.19.0-scope-review.md` under `cirrodata-skills root` for the selection format and approved Manifest command.
 Delegate only `ready_for_human_or_agent_patch` to `$doris-candidate-patch`. Compilation, deployment, restart,
 Executor apply, commit, push, tag, PR, and issue changes require their existing explicit gates or authority.
 Default closure is `committed_local`. The CLI internally uses `make -C "$CIRRODATA_SKILLS_ROOT"` and stores

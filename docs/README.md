@@ -9,6 +9,7 @@
 | 准备问题描述、实际结果、预期结果和复现材料 | [问题描述模板](issue-description-template.md) |
 | 将工单绑定到工作区和源码版本，查看当前阶段 | [工单操作指南](operator-guide.md) |
 | 选取源码片段，或恢复已有只读调查 | [只读调查与恢复](../skills/doris-repair-cycle/references/read-only-investigation.md) |
+| 为调查中新发现的生产文件提议修改范围 | [0.19.0 候选的范围提案与独立审查](v0.19.0-scope-review.md) |
 | 判断候选补丁能否进入验证和本地交付 | [补丁质量与交付契约](candidate-quality-and-delivery-contract.md) |
 | 确认某个 Doris 分支、运行环境或 Agent 档位验证到哪一步 | [兼容矩阵](compatibility-matrix.md) · [已验证案例](../examples/case-catalog.yaml) |
 
