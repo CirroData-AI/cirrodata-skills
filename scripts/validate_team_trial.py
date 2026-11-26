@@ -35,7 +35,7 @@ def validate_evidence_archive(
     plan_path: Path,
     archive: object,
     required_evidence: list[str],
-    *, strict: bool = False,
+    *, strict: bool = False, scenarios=(), binding=None, wheel=None,
 ) -> tuple[list[str], bool]:
     if archive is None:
         return [], False
@@ -97,6 +97,30 @@ def validate_evidence_archive(
             continue
         if evidence_path not in covered:
             errors.append(f"archived evidence is not checksum-bound: {evidence_value}")
+    if strict:
+        for scenario in scenarios:
+            if scenario.get("status") != "passed":
+                continue
+            try:
+                evidence, = scenario["evidence"]
+                receipt = (plan_path.parent / evidence).resolve()
+                if receipt not in covered:
+                    raise ValueError("receipt outside checksummed files")
+                data = json.loads(receipt.read_bytes())
+                expected = {"scenario": scenario["id"], "status": "passed", "product_version": "0.18.1",
+                            "source_commit": binding["candidate_commit"], "wheel_sha256": wheel,
+                            "operator": scenario["operator"], "completed_at": scenario["completed_at"]}
+                if any(data.get(key) != value for key, value in expected.items()):
+                    raise ValueError("scenario, candidate, wheel or operator mismatch")
+                if not isinstance(data.get("material"), dict) or not data["material"]:
+                    raise ValueError("missing scenario material")
+                for relative, digest in data["material"].items():
+                    material = (root / relative).resolve()
+                    if (Path(relative).is_absolute() or ".." in Path(relative).parts or material == receipt
+                            or material not in covered or sha256(material) != digest):
+                        raise ValueError("unverified scenario material")
+            except (AttributeError, TypeError, KeyError, OSError, ValueError) as exc:
+                errors.append(f"invalid patch trial {scenario['id']}: {exc}")
     return errors, not errors
 
 
@@ -161,7 +185,8 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
     archive_errors, archive_verified = validate_evidence_archive(
         plan_path,
         plan.get("evidence_archive"),
-        required_evidence, strict=expected_version == "0.18.1",
+        required_evidence, strict=expected_version == "0.18.1", scenarios=scenario_map.values(),
+        binding=plan.get("candidate_binding"), wheel=plan.get("trial_wheel_sha256"),
     )
     if expected_version == "0.18.1" and require_passed and not archive_verified:
         errors.append("verified patch trial evidence archive required")

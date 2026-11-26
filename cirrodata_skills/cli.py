@@ -166,7 +166,11 @@ def command_install_skills(args: argparse.Namespace) -> int:
         )
 
     try:
-        install(target, sources, mode=mode, force=args.force, prepare_copy=prepare_copy)
+        recover = getattr(args, "recover", False)
+        install(target, sources, mode=mode, force=args.force, prepare_copy=prepare_copy, recover_only=recover)
+        if recover:
+            print(f"Skill installation recovery complete: {target}")
+            return 0
     except (OSError, ValueError) as exc:
         raise CliError(str(exc)) from exc
     print(
@@ -966,7 +970,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="auto",
         help="Installation mode (default: profile-specific)",
     )
-    install.add_argument("--force", action="store_true")
+    action = install.add_mutually_exclusive_group()
+    action.add_argument("--force", action="store_true")
+    action.add_argument("--recover", action="store_true", help="Finish recovery without starting an installation")
     install.set_defaults(handler=command_install_skills)
     return parser
 

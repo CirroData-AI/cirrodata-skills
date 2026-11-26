@@ -34,10 +34,12 @@ def rollback(transaction, names):
     finish(transaction)
 
 
-def install(target, sources, *, mode, force, prepare_copy):
+def install(target, sources, *, mode, force, prepare_copy, recover_only=False):
     names = list(sources)
     if any(Path(n).name != n or n.startswith(".") or not n for n in names):
         raise ValueError("invalid skill name")
+    if recover_only and not target.exists():
+        return
     target.mkdir(parents=True, exist_ok=True)
     lock = os.open(target, os.O_RDONLY)
     try:
@@ -47,6 +49,8 @@ def install(target, sources, *, mode, force, prepare_copy):
             if journal.is_symlink() or not (journal / "owner").is_file():
                 raise ValueError(f"unexpected transaction directory: {journal}")
             rollback(journal, names)
+        if recover_only:
+            return
         changes = []
         for name, source in sources.items():
             dest = target / name
@@ -54,7 +58,7 @@ def install(target, sources, *, mode, force, prepare_copy):
                 raise ValueError(f"invalid skill source or overlapping destination: {source}")
             if mode == "symlink" and dest.is_symlink() and dest.resolve() == source:
                 continue
-            if target.is_relative_to(source):
+            if target.is_relative_to(source) or source.is_relative_to(dest):
                 raise ValueError(f"installation target lies inside skill source: {source}")
             if present(dest) and not force:
                 raise ValueError(f"skill destination already exists: {dest}; use --force to replace it")
@@ -65,6 +69,16 @@ def install(target, sources, *, mode, force, prepare_copy):
             stage = Path(scratch) / "transaction"
             stage.mkdir()
             (stage / "owner").touch()
+            snapshot = stage / "previous"
+            snapshot.mkdir()
+            for name in names:
+                original = target / name
+                if original.is_symlink():
+                    (snapshot / name).symlink_to(original.resolve())
+                elif original.is_dir():
+                    shutil.copytree(original, snapshot / name, symlinks=True)
+                elif original.exists():
+                    shutil.copy2(original, snapshot / name)
             (stage / "old").mkdir()
             (stage / "new").mkdir()
             for name in changes:

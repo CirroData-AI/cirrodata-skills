@@ -73,10 +73,11 @@ flowchart TB
 
 要求 Python 3.10–3.14、Git 和 GNU Make。执行 Doris 构建与回归时还需要 JDK 17 及对应的 FE/BE 构建环境；macOS smoke 会在未设置 `JAVA_HOME` 时尝试自动发现 JDK 17，并在无法发现时给出环境阻断提示。
 
-从 [v0.18.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) 下载 wheel，在目标 Python 环境中安装。附件校验与隔离安装步骤见[发布说明](docs/v0.18.0-release-notes.md)。
+稳定版可从 [v0.18.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.0) 下载 wheel，在目标 Python 环境中安装。附件校验与隔离安装步骤见[发布说明](docs/v0.18.0-release-notes.md)。
 
 ```bash
-python3 -m pip install ./cirrodata_skills-0.18.0-py3-none-any.whl
+# 已发布稳定版使用上方 Release 的 wheel。试用本源码对应的补丁候选时：
+python3 -m pip install ./cirrodata_skills-0.18.1-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
