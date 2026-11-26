@@ -14,7 +14,9 @@ from .localization_review import (
     digest,
     inside,
     output_paths,
+    tree_text,
 )
+from . import scope_parity, scope_ddl
 from .qualification import QualificationError, document, validate_document
 from .repair_cycle_bootstrap import now_iso, sha256_file, verify_contract
 from .replay_workflow import run_directory
@@ -48,27 +50,76 @@ def authority_fields(manifest):
     }
 
 
+def investigation(root, run, contract, report_path):
+    version = document(report_path).get("schema_version")
+    schemas = {
+        "cirrodata.localization-investigation/v1": "localization-investigation.schema.json",
+        "cirrodata.localization-investigation/v2": "localization-investigation-v2.schema.json",
+    }
+    require(version in schemas, "bound investigation required")
+    report = validate_document(root, report_path, schemas[version])
+    require(
+        report["run_id"] == run.name
+        and report["baseline_commit"] == contract["repository"]["base_sha"]
+        and report["input_sha256"] == sha256_file(run / "repair-cycle-input.json"),
+        "investigation belongs to another run, input or baseline",
+    )
+    return report
+
+
+def parent_bindings(run, contract, source, approved_path=None):
+    # Check the claims made at production time, before deriving any new digest.
+    md = source["artifact_metadata"]
+    path = inside(run, Path(md.get("run_manifest") or "."))
+    require(path == run / "run-manifest.json", "original run manifest missing")
+    record = document(path)
+    base = contract["repository"]
+    state = record["repo"]
+    require(
+        md.get("artifact_type") == "patch_edit_manifest"
+        and md.get("producer", {}).get("name") == "apply_patch_plan.py"
+        and md.get("lineage_status") == "bound"
+        and md.get("run_id") == record["run_id"] == run.name
+        and state["path"] == base["path"]
+        and state["base_sha"] == base["base_sha"]
+        and md.get("repo_state_sha256")
+        and md["repo_state_sha256"] == state["state_sha256"],
+        "original Manifest producer, run, repository or base differs",
+    )
+    paths = {k: inside(run, Path(source["inputs"][k])) for k in PARENTS}
+    if approved_path is not None:
+        paths["localization_review"] = inside(run, approved_path)
+    entries = md.get("parent_artifacts", [])
+    require(
+        len(set(paths.values())) == len(entries) == len(paths),
+        "incomplete original parent bindings",
+    )
+    receipts = {row["path"]: row for row in entries}
+    require(
+        set(receipts) == {str(p) for p in paths.values()},
+        "original parent paths differ",
+    )
+    for path in paths.values():
+        row = receipts[str(path)]
+        require(
+            row.get("exists") is True
+            and path.is_file()
+            and row.get("size") == path.stat().st_size
+            and row.get("sha256") == sha256_file(path)
+            and row.get("run_id", run.name) == run.name,
+            "original Manifest parent missing or changed: " + path.name,
+        )
+    return {k: receipts[str(p)]["sha256"] for k, p in paths.items()}
+
+
 def derive(root, run, contract, source, report_path, selection):
     repo, base = (
         Path(contract["repository"]["path"]),
         contract["repository"]["base_sha"],
     )
     report_path = inside(run, Path(report_path))
-    version = document(report_path).get("schema_version")
-    schema = {
-        "cirrodata.localization-investigation/v1": "localization-investigation.schema.json",
-        "cirrodata.localization-investigation/v2": "localization-investigation-v2.schema.json",
-    }
-    require(version in schema, "bound investigation required")
-    report = validate_document(root, report_path, schema[version])
-    metadata = source["artifact_metadata"]
-    require(
-        metadata["lineage_status"] == "bound"
-        and metadata["run_id"] == report["run_id"] == run.name
-        and report["baseline_commit"] == base
-        and report["input_sha256"] == sha256_file(run / "repair-cycle-input.json"),
-        "scope parents belong to another run or baseline",
-    )
+    report = investigation(root, run, contract, report_path)
+    refs = parent_bindings(run, contract, source)
     blockers = set(source["blocked_reasons"])
     require(
         (source["mode"] == "patch_manifest" and not blockers)
@@ -86,7 +137,6 @@ def derive(root, run, contract, source, report_path, selection):
         in {"required", "modify_existing"},
         "ineligible original scope",
     )
-    refs = {k: sha256_file(inside(run, Path(source["inputs"][k]))) for k in PARENTS}
     plan = document(Path(source["inputs"]["patch_plan"]))
     evidence = document(Path(source["inputs"]["evidence"]))
     reproduction = evidence.get("evidence", evidence).get("reproduction", {})
@@ -111,77 +161,15 @@ def derive(root, run, contract, source, report_path, selection):
         not context.get("localization_rules", {}).get("semantic_review_required"),
         "dedicated review required",
     )
-    clues = {
-        (x["path"], x["blob_id"])
-        for x in report["files"]
-        if x["kind"] == "source" and x.get("inspection_status") == "inspected_lexically"
-    }
-    sources = selection["source_reviews"]
-    tests = selection["test_reviews"]
-    limit = source["path_selection_policy"]
-    require(
-        1 <= len(sources) <= min(8, limit["max_allowed_files"])
-        and 1 <= len(tests) <= 2,
-        "selection outside source/test budget",
+    production, test_reviews, context_reviews, edits, outputs, parity = selection_facts(
+        repo,
+        base,
+        report,
+        selection,
+        source["path_selection_policy"],
+        source["allowed_files"],
     )
-    require(
-        isinstance(selection["proposer"], str)
-        and selection["proposer"].strip()
-        and len(selection["counterevidence"].strip()) >= 30,
-        "proposer and competing explanation required",
-    )
-    production, test_reviews, context_reviews = [], [], []
-    for item in sources:
-        record = citation(repo, base, item)
-        p = Path(record["path"])
-        require(
-            (record["path"], record["blob_id"]) in clues
-            and (
-                record["path"].startswith("be/src/")
-                or "/src/main/java/" in record["path"]
-                and p.parts[0] == "fe"
-            )
-            and p.suffix in {".cpp", ".cc", ".c", ".h", ".hpp", ".java"},
-            "inspected production blob required",
-        )
-        production.append(record)
-    companions = selection.get("context_reviews", [])
-    require(
-        isinstance(companions, list) and len(companions) <= 8,
-        "bounded list of read-only companions required",
-    )
-    for item in companions:
-        context_reviews.append(citation(repo, base, item))
-    context_paths = [record["path"] for record in context_reviews]
-    require(len(set(context_paths)) == len(context_paths), "duplicate companion")
-    for item in tests:
-        record = citation(repo, base, item)
-        require(
-            record["path"].startswith("regression-test/suites/")
-            and record["path"].endswith(".groovy")
-            and len(item["expected_behavior"].strip()) >= 20,
-            "suite and distinguishing oracle required",
-        )
-        record.update(
-            expected_behavior=item["expected_behavior"],
-            coverage_decision="authoring_required",
-            planned_assertions=bind_planned_assertions(repo, base, item),
-        )
-        test_reviews.append(record)
-    files = [x["path"] for x in production]
-    suites = [x["path"] for x in test_reviews]
-    outputs = output_paths(test_reviews)
-    edits = set(files + suites) | outputs
-    require(
-        len(set(files)) == len(files)
-        and len(set(suites)) == len(suites)
-        and len(set(suites) | outputs) <= limit["max_allowed_test_files"]
-        and set(files) - set(source["allowed_files"]),
-        "duplicate, oversized or previously declared selection",
-    )
-    require(
-        not set(context_paths).intersection(edits), "read-only companion overlaps edits"
-    )
+    suites = [t["path"] for t in test_reviews]
     require(
         not reserved.intersection(edits)
         and not any(
@@ -206,6 +194,177 @@ def derive(root, run, contract, source, report_path, selection):
         "source_reviews": production,
         "test_reviews": test_reviews,
         "context_reviews": context_reviews,
+        "parity": parity,
+    }
+
+
+def selection_facts(repo, base, report, selection, limit, existing):
+    clues = {
+        (x["path"], x["blob_id"])
+        for x in report["files"]
+        if x["kind"] == "source" and x.get("inspection_status") == "inspected_lexically"
+    }
+    sources = selection["source_reviews"]
+    tests = selection["test_reviews"]
+    require(
+        1 <= len(sources) <= min(8, limit["max_allowed_files"])
+        and 1 <= len(tests) <= 2,
+        "selection outside source/test budget",
+    )
+    require(
+        isinstance(selection["proposer"], str)
+        and selection["proposer"].strip()
+        and len(selection["counterevidence"].strip()) >= 30,
+        "proposer and competing explanation required",
+    )
+    production, test_reviews, context_reviews = [], [], []
+    for item in sources:
+        record = citation(repo, base, item)
+        require(
+            (record["path"], record["blob_id"]) in clues
+            and scope_parity.layer(record["path"]) is not None,
+            "production citation lacks inspected evidence on this run: "
+            + record["path"]
+            + "; capture a bounded read and retain it separately. A deferred index reference does not grant editable scope.",
+        )
+        production.append(record)
+    companions = selection.get("context_reviews", [])
+    require(
+        isinstance(companions, list) and len(companions) <= 8,
+        "bounded list of read-only companions required",
+    )
+    for item in companions:
+        context_reviews.append(citation(repo, base, item))
+    context_paths = [record["path"] for record in context_reviews]
+    require(len(set(context_paths)) == len(context_paths), "duplicate companion")
+    for item in tests:
+        record = citation(repo, base, item)
+        require(
+            record["path"].startswith("regression-test/suites/")
+            and record["path"].endswith(".groovy")
+            and len(item["expected_behavior"].strip()) >= 20,
+            "suite and distinguishing oracle required",
+        )
+        record.update(
+            expected_behavior=item["expected_behavior"],
+            coverage_decision="authoring_required",
+        )
+        if "planned_exception" in item:
+            _, baseline_text = tree_text(repo, base, item["path"])
+            record["planned_exception"] = scope_ddl.plan(item, baseline_text)
+        else:
+            if any(
+                isinstance(a, dict) and "expected_error_contains" in a
+                for a in item.get("planned_assertions", [])
+            ):
+                raise QualificationError(
+                    "use planned_exception with exact expected_error, cause_terms and a positive DDL control; see docs/v0.19.0-scope-review.md"
+                )
+            record["planned_assertions"] = bind_planned_assertions(repo, base, item)
+        test_reviews.append(record)
+    files = [x["path"] for x in production]
+    suites = [x["path"] for x in test_reviews]
+    outputs = output_paths(test_reviews)
+    edits = set(files + suites) | outputs
+    require(
+        len(set(files)) == len(files)
+        and len(set(suites)) == len(suites)
+        and len(set(suites) | outputs) <= limit["max_allowed_test_files"]
+        and set(files) - set(existing),
+        "duplicate, oversized or previously declared selection",
+    )
+    require(
+        not set(context_paths).intersection(edits), "read-only companion overlaps edits"
+    )
+    parity = scope_parity.bind(
+        repo, base, selection.get("parity"), production + context_reviews, test_reviews
+    )
+    return production, test_reviews, context_reviews, edits, outputs, parity
+
+
+def intake(
+    root,
+    workspace,
+    run_id,
+    report_path,
+    selection_path=None,
+    report_sha256=None,
+    *,
+    preview=False,
+):
+    """Inspect or lodge a read-only proposal even when the planner has no branch mapping."""
+    run, contract = bound_contract(workspace, run_id)
+    if report_sha256:
+        path = Path(report_path)
+        path = path if path.is_absolute() else inside(run, path)
+        require(
+            path.is_file()
+            and not path.is_symlink()
+            and sha256_file(path) == report_sha256,
+            "archived report digest differs",
+        )
+    else:
+        path = inside(run, Path(report_path))
+    report = investigation(root, run, contract, path)
+    budget = report["budget"]
+    inspected = [
+        {"path": r["path"], "blob_id": r["blob_id"]}
+        for r in report["files"]
+        if r["kind"] == "source"
+        and r.get("inspection_status") == "inspected_lexically"
+        and scope_parity.layer(r["path"])
+    ]
+    payload = {
+        "format": "cirrodata.read-only-scope-intake/v1",
+        "run_id": run_id,
+        "baseline_commit": report["baseline_commit"],
+        "input_sha256": report["input_sha256"],
+        "investigation_sha256": sha256_file(path),
+        "inspected_production": inspected,
+        "budget": {
+            k: budget.get(k)
+            for k in (
+                "max_files",
+                "matched_files",
+                "selected_files",
+                "files_truncated",
+                "inspected_bytes",
+                "max_source_bytes",
+            )
+        },
+        "allowed_files": [],
+        "allowed_test_files": [],
+        "execution_authorized": False,
+        "next_action": "Review inspected source and exact test citations. Missing evidence needs a bounded follow-up. Editable scope requires a separate eligible native Manifest and independent approval.",
+    }
+    if selection_path is None:
+        return {"status": "read_only_evidence", **payload}
+    selection = document(inside(run, Path(selection_path)))
+    production, tests, context, _, _, parity = selection_facts(
+        Path(contract["repository"]["path"]),
+        report["baseline_commit"],
+        report,
+        selection,
+        {"max_allowed_files": 8, "max_allowed_test_files": 4},
+        [],
+    )
+    payload.update(
+        selection=selection,
+        source_reviews=production,
+        test_reviews=tests,
+        context_reviews=context,
+        parity=parity,
+    )
+    token = digest(payload)
+    if preview:
+        return {"status": "read_only_proposal_checked", "token": token, **payload}
+    file = seal(run, "intake-" + token + ".json", payload)
+    return {
+        "status": "read_only_proposal_received",
+        "receipt": str(file),
+        "token": token,
+        "allowed_files": [],
+        "execution_authorized": False,
     }
 
 
@@ -344,7 +503,7 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
     plans = [
         {"test_path": t["path"], **plan}
         for t in facts["test_reviews"]
-        for plan in t["planned_assertions"]
+        for plan in t.get("planned_assertions", [])
     ]
     policy = {
         **original["regression_test_policy"],
@@ -352,7 +511,7 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
         "decision_source": "operator_declared",
         "test_files": suites,
         "expected_output_files": outputs,
-        "golden_output": "required",
+        "golden_output": "required" if outputs else "none",
         "validation": "same_test_fail_before_pass_after",
     }
     localization = {}
@@ -416,6 +575,12 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
             if p not in files + suites + outputs
         ],
         "reviewed_assertions": plans,
+        "reviewed_parity": facts["parity"],
+        "reviewed_exceptions": [
+            {"test_path": t["path"], **t["planned_exception"]}
+            for t in facts["test_reviews"]
+            if "planned_exception" in t
+        ],
         "scope_proposal_token": receipt["token"],
         "inputs": {
             **manifest["inputs"],
@@ -430,6 +595,7 @@ def check_consumed(root, manifest, path, *, post_execution=False):
     workspace, run_id = Path(binding["workspace"]), binding["run_id"]
     run, contract = scope_contract(workspace, run_id, post_execution)
     original = document(inside(run, run / "scope-review/proposal.json"))["original"]
+    parent_bindings(run, contract, manifest, path)
     expected = materialize(
         root,
         original,

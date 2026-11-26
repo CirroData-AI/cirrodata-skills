@@ -7,6 +7,7 @@ import re
 import yaml
 
 from . import scope_proposal as scope
+from . import scope_runtime_evidence as observed
 from .release_binding import candidate_binding, git
 from .repair_cycle_bootstrap import sha256_file
 from .qualification import document
@@ -276,6 +277,67 @@ def runtime(root, run, contract, report_path, expected_manifest, reader, row):
                 "missing or changed deployment artifact: " + key,
             )
             fingerprints[key] = ref["sha256"]
+        suite_file = Path(materials["suite"]["path"])
+        from .sql_assertion_evidence import golden_path
+
+        test_path = phase["test_path"]
+        gold_path = golden_path(test_path)
+        repo_root = Path(contract["repository"]["path"])
+        check(
+            test_path in manifest["required_tests"]
+            and gold_path
+            and fingerprints["suite"] == sha256_file(repo_root / test_path)
+            and fingerprints["golden"] == sha256_file(repo_root / gold_path),
+            "deployed test or golden differs from reviewed patched tree",
+        )
+        queries = observed.sources_in_suite(suite_file.read_text())
+        tag = deployment["target_tag"]
+        check(
+            tag in queries,
+            "target literal assertion absent or duplicated in executed suite",
+        )
+        if manifest.get("reviewed_assertions"):
+            check(
+                any(
+                    a["tag"] == tag
+                    and a["sql"] == queries[tag]
+                    and a["test_path"] == phase["test_path"]
+                    for a in manifest["reviewed_assertions"]
+                ),
+                "target does not match approved assertion",
+            )
+        text = log.read_text()
+        observed.native_assertion(
+            text, phase["phase"], tag, queries[tag], phase["test_path"]
+        )
+        bounds = observed.window(text, materials["runner_utc_offset_minutes"])
+        for role in ("fe", "be"):
+            observed.process_interval(
+                reader,
+                materials["processes"][role],
+                role,
+                run.name,
+                phase["phase"],
+                fingerprints["deployed_" + role],
+                bounds,
+            )
+        if row["issue"] == "68715":
+            observed.profile_observations(
+                reader,
+                materials["profiles"],
+                run.name,
+                phase["phase"],
+                text,
+                {
+                    a["tag"]: a["sql"]
+                    for a in manifest["reviewed_assertions"]
+                    if a["test_path"] == test_path
+                },
+                materials["runner_utc_offset_minutes"],
+                phase["test_path"],
+                bounds,
+                tag,
+            )
         phases_deployed.append(fingerprints)
     pre, post = phases_deployed
     changed = {k for k in pre if pre[k] != post[k]}
@@ -296,6 +358,87 @@ def runtime(root, run, contract, report_path, expected_manifest, reader, row):
         replay["status"] == "issue_verified"
         and all(replay[k] == result[k] for k in replay if k != "inputs"),
         "strict verifier cold replay differs",
+    )
+
+
+CONTROL_TESTS = {
+    "tests.test_new_scope.NewScopeTest": (
+        "test_proposal_review_and_consumer",
+        "test_before_prepare_drift_and_missing_original_record",
+        "test_blocked_scope_and_missing_assertion",
+        "test_read_only_intake_before_planner",
+    ),
+    "tests.test_scope_r2.EvidenceTest": ("test_ddl_scope_without_golden",),
+    "tests.test_localization_review.LocalizationReviewTest": (
+        "test_script_entry_consumes_review_without_source_pythonpath",
+        "test_pending_review_does_not_authorize_and_exact_token_is_required",
+    ),
+}
+
+
+def reviewed_controls(reader, ref, binding, wheel):
+    row = reader.read(ref)
+    check(
+        row["candidate_binding"] == binding
+        and row["wheel_sha256"] == wheel
+        and row["exit"] == 0
+        and row["reviewer"].strip()
+        and row["implementer"].strip()
+        and row["reviewer"].strip().casefold() != row["implementer"].strip().casefold(),
+        "independent exact-candidate regression receipt required",
+    )
+    tests = [
+        case + "." + method
+        for case, methods in CONTROL_TESTS.items()
+        for method in methods
+    ]
+    argv = row["argv"]
+    check(
+        argv[1:4] == ["-m", "unittest", "-v"] and sorted(argv[4:]) == sorted(tests),
+        "run the named controls through the unittest entry point",
+    )
+    raw = reader.read(row["log"], raw=True).decode()
+    for case, methods in CONTROL_TESTS.items():
+        for method in methods:
+            # Python's verbose test ID includes the method inside parentheses from 3.11 on.
+            pattern = (
+                r"(?m)^"
+                + method
+                + r" \("
+                + re.escape(case)
+                + r"(?:\."
+                + method
+                + r")?\) \.\.\. ok$"
+            )
+            check(
+                len(re.findall(pattern, raw)) == 1,
+                "missing individual control: " + method,
+            )
+    check(
+        re.search(r"Ran " + str(len(tests)) + r" tests in [0-9.]+s\s+OK\s*\Z", raw),
+        "incomplete control run",
+    )
+    old, new = (reader.read(row[k]) for k in ("legacy_manifest", "current_manifest"))
+    fields = (
+        "mode",
+        "allowed_files",
+        "allowed_test_files",
+        "required_tests",
+        "regression_test_policy",
+    )
+    check(
+        old["mode"] == "patch_manifest"
+        and old["allowed_files"]
+        and old["required_tests"]
+        and all(old[k] == new[k] for k in fields),
+        "legacy approved scope changed",
+    )
+    check(
+        row["legacy_version"] == "0.18.1"
+        and bool(row["legacy_wheel_sha256"])
+        and row["legacy_wheel_sha256"] != wheel
+        and re.fullmatch(r"[0-9a-f]{64}", row["legacy_wheel_sha256"]),
+        "supply the independent installed legacy package identity",
     )
 
 
@@ -390,14 +533,9 @@ def verify_quality(root, plan_path):
                     "proposal operator differs",
                 )
                 if number == "68714":
-                    sides = {
-                        x["path"].split("/")[0]
-                        for x in proposal["bindings"]["source_reviews"]
-                        + proposal["bindings"]["context_reviews"]
-                    }
                     check(
-                        {"fe", "be"} <= sides,
-                        "cross-layer proposal requires both implementation citations",
+                        proposal["bindings"].get("parity"),
+                        "independently reviewed literal/column parity required",
                     )
             if number in RUNS:
                 path = inside(
@@ -421,19 +559,13 @@ def verify_quality(root, plan_path):
             binding["candidate_commit"],
             proof["wheel_sha256"],
         )
-        jobs = reader.read(proof["ci_jobs"])
-        records = jobs["jobs"]
-        check(
-            jobs["head_sha"] == binding["candidate_commit"]
-            and len(records) == 6
-            and {j["name"] for j in records}
-            == {"test (" + v + ")" for v in ("3.10", "3.11", "3.12", "3.13", "3.14")}
-            | {"release-package"}
-            and all(
-                j["head_sha"] == jobs["head_sha"] and j["conclusion"] == "success"
-                for j in records
-            ),
-            "six successful exact-candidate CI jobs required",
+        observed.ci_run(
+            reader.read(proof["ci_run"]),
+            reader.read(proof["ci_jobs"]),
+            binding["candidate_commit"],
+        )
+        reviewed_controls(
+            reader, proof["review_controls"], binding, proof["wheel_sha256"]
         )
         reader.verify()
         return {

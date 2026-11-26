@@ -389,7 +389,7 @@ def validate_consumed_review(root: Path, manifest: dict) -> list[dict]:
     lineage = manifest.get('artifact_metadata', {}).get('parent_artifacts', [])
     approved_parent = any(Path(item.get('path', '')).parts[-2:] == ('scope-review', 'approved.json')
                           for item in lineage)
-    if approved_parent or 'scope_proposal_token' in manifest or (path.is_file() and document(path).get('format') == 'cirrodata.new-scope/v1'):
+    if approved_parent or 'scope_proposal_token' in manifest or manifest.get('reviewed_exceptions') or manifest.get('reviewed_parity') or (path.is_file() and document(path).get('format') == 'cirrodata.new-scope/v1'):
         from .scope_proposal import check_consumed
         return check_consumed(root, manifest, path)
     context_path = inputs.get('context_pack')

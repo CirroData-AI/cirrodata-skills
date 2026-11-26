@@ -1,3 +1,4 @@
+from pathlib import Path
 import difflib
 import json
 import tempfile
@@ -10,6 +11,23 @@ from cirrodata_skills.localization_review import (
 )
 from cirrodata_skills.qualification import QualificationError
 from tests import test_localization_review as historical
+
+
+def native_metadata(run, repo, original):
+    from scripts.artifact_metadata import build_artifact_metadata
+    from scripts.run_manifest import collect_repo_state
+
+    state = collect_repo_state(str(repo), "HEAD")
+    (run / "run-manifest.json").write_text(
+        json.dumps({"run_id": run.name, "repo": state})
+    )
+    original["artifact_metadata"] = build_artifact_metadata(
+        artifact_type="patch_edit_manifest",
+        producer_name="apply_patch_plan.py",
+        producer_version="fixture",
+        output_path=run / "patch-apply/patch-edit-manifest.json",
+        parent_paths=original["inputs"].values(),
+    )
 
 
 class NewScopeTest(unittest.TestCase):
@@ -41,6 +59,7 @@ class NewScopeTest(unittest.TestCase):
         (self.run / "evidence.json").write_text(
             json.dumps({"reproduction": self.original["evidence_state"]})
         )
+        native_metadata(self.run, self.repo, self.original)
         self.manifest.write_text(json.dumps(self.original))
         self.choice = json.loads(self.selection.read_text())
         self.choice.update(
@@ -85,7 +104,12 @@ class NewScopeTest(unittest.TestCase):
         )
         result.update(
             schema_version=self.original["schema_version"],
-            artifact_metadata=self.original["artifact_metadata"],
+            artifact_metadata=self.original["artifact_metadata"].copy(),
+        )
+        from scripts.artifact_metadata import parent_artifacts
+
+        result["artifact_metadata"]["parent_artifacts"] = parent_artifacts(
+            [*self.original["inputs"].values(), str(path)]
         )
         self.assertEqual(["be/src/review.cpp"], result["allowed_files"])
         self.assertEqual(
@@ -102,6 +126,30 @@ class NewScopeTest(unittest.TestCase):
         (self.run / "context.json").write_text('{"changed":true}')
         with self.assertRaises(QualificationError):
             scope.verify(*self.common, token)
+
+    def test_before_prepare_drift_and_missing_original_record(self):
+        spec = self.run / "spec.json"
+        saved = spec.read_bytes()
+        spec.write_bytes(saved + b" ")
+        with self.assertRaisesRegex(QualificationError, "changed"):
+            self.prepare()
+        spec.write_bytes(saved)
+        self.original["artifact_metadata"]["parent_artifacts"].pop()
+        self.manifest.write_text(json.dumps(self.original))
+        with self.assertRaisesRegex(QualificationError, "incomplete"):
+            self.prepare()
+
+    def test_read_only_intake_before_planner(self):
+        self.manifest.unlink()
+        self.selection.write_text(json.dumps(self.choice))
+        status = scope.intake(*self.common, self.report)
+        self.assertEqual([], status["allowed_files"])
+        pending = scope.intake(*self.common, self.report, self.selection)
+        self.assertFalse(pending["execution_authorized"])
+        self.assertTrue(Path(pending["receipt"]).exists())
+        self.assertFalse(self.manifest.exists())
+        with self.assertRaises((QualificationError, OSError)):
+            scope.approve(*self.common, pending["token"], "another reviewer")
 
     def test_literal_path_comparison_consumed_by_native_assertion_checker(self):
         from cirrodata_skills.reviewed_assertions import check_reviewed_assertions
@@ -124,6 +172,14 @@ class NewScopeTest(unittest.TestCase):
         token = self.prepare()
         path = scope.approve(*self.common, token, "B")
         manifest = narrow_manifest(historical.ROOT, self.original, path, self.repo)
+        from scripts.artifact_metadata import parent_artifacts
+
+        manifest["artifact_metadata"] = {
+            **manifest["artifact_metadata"],
+            "parent_artifacts": parent_artifacts(
+                [*self.original["inputs"].values(), str(path)]
+            ),
+        }
         test = self.choice["test_reviews"][0]["path"]
         golden = manifest["reviewed_assertions"][0]["path"]
         calls = "".join(f'qt_{item["tag"]} "{item["sql"]}"\n' for item in tags)

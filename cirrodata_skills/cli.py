@@ -707,7 +707,9 @@ def command_replay_review(args: argparse.Namespace) -> int:
         if args.replay_command.startswith('scope-'):
             from . import scope_proposal as scope
             common = (control_plane_root(), Path(args.workspace), args.run_id)
-            if args.replay_command == 'scope-prepare':
+            if args.replay_command == 'scope-intake':
+                result = scope.intake(*common, Path(args.investigation), args.selection, args.source_sha256, preview=args.preview)
+            elif args.replay_command == 'scope-prepare':
                 result = scope.prepare(*common, Path(args.investigation), Path(args.selection))
             elif args.replay_command == 'scope-check':
                 scope.verify(*common, args.approval_token)
@@ -886,13 +888,16 @@ def build_parser() -> argparse.ArgumentParser:
     action_state.add_argument('--source-sha256', help='Explicit SHA-256; required together with --source-report')
     action_state.add_argument('--summary-only', action='store_true', help='Show bound read facts, caller interpretations, gaps and explicit next requests')
     action_state.set_defaults(handler=command_replay_action_status)
-    for name in ('review-prepare', 'review-approve', 'scope-prepare', 'scope-check', 'scope-approve'):
+    for name in ('review-prepare', 'review-approve', 'scope-intake', 'scope-prepare', 'scope-check', 'scope-approve'):
         review = replay_commands.add_parser(name, help=('Propose or independently check and approve newly discovered run-bound scope' if name.startswith('scope-') else 'Review declared candidates or narrow an existing Manifest'))
         add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
         add_environment_argument(review, '--run-id', 'RUN_ID')
-        if name in ('review-prepare','scope-prepare'):
+        if name == 'scope-intake':
+            review.add_argument('--preview', action='store_true', help='Check selection without writing a receipt')
+            review.add_argument('--source-sha256', help='Verify an archived first-round report at an absolute path')
+        if name in ('review-prepare','scope-prepare','scope-intake'):
             review.add_argument('--investigation', required=True)
-            review.add_argument('--selection', required=True, help='Caller-owned source/test citations and semantic review')
+            review.add_argument('--selection', required=name != 'scope-intake', help='Caller-owned source/test citations and semantic review')
         else:
             review.add_argument('--approval-token', required=True)
             if name != 'scope-check':

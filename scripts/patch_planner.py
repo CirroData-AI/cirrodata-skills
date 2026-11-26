@@ -1403,7 +1403,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         failure = attach_artifact_metadata(
             {"status": "blocked", "code": match.group(1) if match else "PLANNING_FAILED",
              "message": message,
-             "action": "Review the bound task classification, exact baseline and declared mappings; do not expand scope or retry unchanged inputs implicitly.",
+             "action": "Review the bound task classification, exact baseline and declared mappings. Use cirrodata-skills replay scope-intake --workspace WS --run-id RUN --investigation REPORT for read-only evidence intake; this grants no edit permissions.",
              "repository": str(args.repo_dir or ""), "base_ref": str(args.base_ref or "")},
             schema_version="cirrodata.planning-failure/v1", artifact_type="planning_failure",
             producer_name="patch_planner.py", producer_version=VERSION, output_path=output,

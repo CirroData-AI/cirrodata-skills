@@ -259,7 +259,7 @@ def build_report(
     ))
     if not regression_change_ok:
         blockers.append("candidate must implement the manifest regression-test authoring contract")
-    if manifest.get('reviewed_assertions'):
+    if manifest.get('reviewed_assertions') or manifest.get('reviewed_exceptions'):
         try:
             from cirrodata_skills.reviewed_assertions import check_reviewed_assertions
             reviewed = check_reviewed_assertions(Path(__file__).resolve().parents[1], manifest, patch_path, repo)
