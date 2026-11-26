@@ -35,7 +35,7 @@ def validate_evidence_archive(
     plan_path: Path,
     archive: object,
     required_evidence: list[str],
-    *, strict: bool = False, scenarios=(), binding=None, wheel=None,
+    *, strict: bool = False, scenarios=(), binding=None, wheel=None, version="0.18.1",
 ) -> tuple[list[str], bool]:
     if archive is None:
         return [], False
@@ -107,7 +107,7 @@ def validate_evidence_archive(
                 if receipt not in covered:
                     raise ValueError("receipt outside checksummed files")
                 data = json.loads(receipt.read_bytes())
-                expected = {"scenario": scenario["id"], "status": "passed", "product_version": "0.18.1",
+                expected = {"scenario": scenario["id"], "status": "passed", "product_version": version,
                             "source_commit": binding["candidate_commit"], "wheel_sha256": wheel,
                             "operator": scenario["operator"], "completed_at": scenario["completed_at"]}
                 if any(data.get(key) != value for key, value in expected.items()):
@@ -185,10 +185,10 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
     archive_errors, archive_verified = validate_evidence_archive(
         plan_path,
         plan.get("evidence_archive"),
-        required_evidence, strict=expected_version == "0.18.1", scenarios=scenario_map.values(),
-        binding=plan.get("candidate_binding"), wheel=plan.get("trial_wheel_sha256"),
+        required_evidence, strict=expected_version in {"0.18.1", "0.19.0"}, scenarios=scenario_map.values(),
+        binding=plan.get("candidate_binding"), wheel=plan.get("trial_wheel_sha256"), version=expected_version,
     )
-    if expected_version == "0.18.1" and require_passed and not archive_verified:
+    if expected_version in {"0.18.1", "0.19.0"} and require_passed and not archive_verified:
         errors.append("verified patch trial evidence archive required")
     errors.extend(archive_errors)
     allowed_statuses = {"pending", "passed", "failed"}

@@ -319,6 +319,9 @@ def validate_review(root: Path, receipt: dict, workspace: Path, run_id: str) -> 
 
 def narrow_manifest(root: Path, manifest: dict, receipt_path: Path, repo_dir: Path | None) -> dict:
     receipt = document(receipt_path)
+    from . import scope_proposal
+    if receipt.get('format') == scope_proposal.FORMAT:
+        return scope_proposal.materialize(root, manifest, receipt_path, repo_dir)
     payload = receipt['payload']
     workspace, run_id = Path(payload['workspace']), payload['run_id']
     run = run_directory(workspace, run_id)
@@ -382,6 +385,13 @@ def narrow_manifest(root: Path, manifest: dict, receipt_path: Path, repo_dir: Pa
 def validate_consumed_review(root: Path, manifest: dict) -> list[dict]:
     """Recheck approval and exact assertion payload at each pre-execution consumer."""
     inputs = manifest.get('inputs') or {}
+    path = Path(inputs.get('localization_review', ''))
+    lineage = manifest.get('artifact_metadata', {}).get('parent_artifacts', [])
+    approved_parent = any(Path(item.get('path', '')).parts[-2:] == ('scope-review', 'approved.json')
+                          for item in lineage)
+    if approved_parent or 'scope_proposal_token' in manifest or (path.is_file() and document(path).get('format') == 'cirrodata.new-scope/v1'):
+        from .scope_proposal import check_consumed
+        return check_consumed(root, manifest, path)
     context_path = inputs.get('context_pack')
     context = document(Path(context_path)) if context_path and Path(context_path).is_file() else {}
     required = (context.get('localization_rules') or {}).get('semantic_review_required', False)

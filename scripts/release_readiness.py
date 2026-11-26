@@ -52,7 +52,7 @@ def evaluate(
     archive_valid = not errors
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    patch = (root / "VERSION").read_text().strip() == "0.18.1"
+    patch = (root / "VERSION").read_text().strip() in {"0.18.1", "0.19.0"}
     trial_snapshot = sha256(team_trial_plan) if patch and team_trial_plan.is_file() else None
     if patch and prospective is not None:
         errors.append("patch cannot select prospective acceptance")
@@ -105,7 +105,7 @@ def evaluate(
                     errors.append(f"approval {approval['role']} does not bind the exception release artifacts")
         except (OSError, ValueError, TypeError, AttributeError, KeyError, yaml.YAMLError):
             errors.append('cannot verify approval bindings for the exception release artifacts')
-    if product_version == "0.18.1":
+    if product_version in {"0.18.1", "0.19.0"}:
         from cirrodata_skills.release_binding import binding_digest, candidate_binding, bundled_worktree_errors
         from scripts.validate_release_bundle import validate_manifest, validate_wheel
 

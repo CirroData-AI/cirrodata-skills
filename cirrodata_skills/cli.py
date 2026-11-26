@@ -704,7 +704,17 @@ def command_replay_review(args: argparse.Namespace) -> int:
     from .localization_review import prepare_review, approve_review
     require_caller_workspace(args.workspace)
     try:
-        if args.replay_command == 'review-prepare':
+        if args.replay_command.startswith('scope-'):
+            from . import scope_proposal as scope
+            common = (control_plane_root(), Path(args.workspace), args.run_id)
+            if args.replay_command == 'scope-prepare':
+                result = scope.prepare(*common, Path(args.investigation), Path(args.selection))
+            elif args.replay_command == 'scope-check':
+                scope.verify(*common, args.approval_token)
+                result = {'status':'evidence_checked','allowed_files':[]}
+            else:
+                result = {'approved_review':str(scope.approve(*common, args.approval_token, args.reviewer)), 'execution_authorized':False}
+        elif args.replay_command == 'review-prepare':
             result = prepare_review(control_plane_root(), Path(args.workspace), args.run_id,
                                     Path(args.investigation), Path(args.selection))
         else:
@@ -876,16 +886,17 @@ def build_parser() -> argparse.ArgumentParser:
     action_state.add_argument('--source-sha256', help='Explicit SHA-256; required together with --source-report')
     action_state.add_argument('--summary-only', action='store_true', help='Show bound read facts, caller interpretations, gaps and explicit next requests')
     action_state.set_defaults(handler=command_replay_action_status)
-    for name in ('review-prepare', 'review-approve'):
-        review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')
+    for name in ('review-prepare', 'review-approve', 'scope-prepare', 'scope-check', 'scope-approve'):
+        review = replay_commands.add_parser(name, help=('Propose or independently check and approve newly discovered run-bound scope' if name.startswith('scope-') else 'Review declared candidates or narrow an existing Manifest'))
         add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
         add_environment_argument(review, '--run-id', 'RUN_ID')
-        if name == 'review-prepare':
+        if name in ('review-prepare','scope-prepare'):
             review.add_argument('--investigation', required=True)
             review.add_argument('--selection', required=True, help='Caller-owned source/test citations and semantic review')
         else:
             review.add_argument('--approval-token', required=True)
-            review.add_argument('--reviewer', required=True)
+            if name != 'scope-check':
+                review.add_argument('--reviewer', required=True)
         review.set_defaults(handler=command_replay_review)
     for name, handler in (("status", command_replay_status), ("explain", command_replay_explain), ("diagnose", command_replay_diagnose),
                           ("investigate", command_replay_investigate),

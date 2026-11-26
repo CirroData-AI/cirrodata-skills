@@ -118,6 +118,9 @@ def replay_formal_quality(base, proof, quality):
 
 def validate_quality(root: Path, plan_path: Path):
     version = (root/'VERSION').read_text().strip()
+    if version == '0.19.0':
+        from .scope_quality import verify_quality
+        return verify_quality(root, plan_path)
     if version == '0.18.1':
         from .patch_quality import verify
         return verify(root, plan_path)
