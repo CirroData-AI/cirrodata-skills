@@ -13,7 +13,7 @@ PROFILE = '0.18.1-stability/v1'
 # argument defaults and dispatch cannot change independently of the investigation.
 ENTRY_BLOBS = {
     'cirrodata_skills/cli.py': '7e229296423193986d6b34c5d828236e0bc54669',
-    'skills/doris-repair-cycle/SKILL.md': 'd07ba184bad0dbd7ee394efc98375bfe4b065e8b',
+    'skills/doris-repair-cycle/SKILL.md': '3d941c6af32948875be415de03fc3ddc6e05531b',
     'Makefile': 'b41b942d9f71e84116b76e80b51bbf2daebee466',
 }
 
