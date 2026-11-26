@@ -22,6 +22,7 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
+| 0.18.1 | development candidate | Batch installation recovery, task handoff and exact-asset release checks. Fresh trials and approvals pending. |
 | 0.18.0 | released stable | Bounded read-only source investigation and recovery. Frozen first-pass duties 8/9; 12 independently scorable cases, with one each in storage/recovery and authorization/transaction. The #66024 historical pair is missing and localization quality for that case is unverified. [Release acceptance](docs/v0.18.0-release-acceptance.md). |
 | 0.18.0rc1 | released prerelease | Opt-in read-only source investigation. The preview keeps its own evidence and release tag. |
 | 0.17.0 | released stable | Review-gated exact-baseline Manifest/assertion handoff; #68716 strict issue_verified and #69490 baseline-inapplicable blocking. 572 tests, bounded non-regression, six-job CI, final clean package/readiness and fresh candidate-bound approvals passed. Six assets downloaded and verified; no two-repair, held-out or whole-branch claim. |

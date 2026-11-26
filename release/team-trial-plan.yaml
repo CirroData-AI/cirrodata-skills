@@ -1,59 +1,29 @@
 schema_version: cirrodata.team-trial/v1
-product_version: 0.18.0
-policy: Bounded read-only investigation. The scoped historical-attempt decision supplements
-  the frozen score for formal 0.18.0; release still requires both candidate-bound
-  approvals.
+product_version: 0.18.1
+patch_quality_policy: 0.18.1-stability/v1
+historical_reference:
+  score: history/formal-six-domain.json
+  decision: history/decision.json
 scenarios:
 - id: fresh_install_and_skill_discovery
   description: Fresh offline wheel installation, public validation and discovery of
     five skills for each of four runtime profiles.
-  status: passed
-  operator: codex-isolated-engineering-trial
-  completed_at: '2026-11-25T08:01:35.266687+00:00'
-  evidence:
-  - ../.generated/release-66024/trial/fresh_install_and_skill_discovery.json
+  status: pending
 - id: candidate_prepare_without_worktree_mutation
   description: Installed candidate-cycle prepare against a disposable Git checkout
     and handoff inputs derived from the project test fixture.
-  status: passed
-  operator: codex-isolated-engineering-trial
-  completed_at: '2026-11-25T08:01:36.818697+00:00'
-  evidence:
-  - ../.generated/release-66024/trial/candidate_prepare_without_worktree_mutation.json
+  status: pending
 - id: environment_blocked_stops_commit
   description: Installed preflight, verifier, and real denied commit attempt with
     an unavailable synthetic runtime and no commit token.
-  status: passed
-  operator: codex-isolated-engineering-trial
-  completed_at: '2026-11-25T08:01:37.917531+00:00'
-  evidence:
-  - ../.generated/release-66024/trial/environment_blocked_stops_commit.json
+  status: pending
 - id: issue_verified_local_delivery
   description: Local one-line correctness fixture fails before and passes after. Installed
     verifier issues issue_verified and commit planner reaches ready with a required
     approval and no commit.
-  status: passed
-  operator: codex-isolated-engineering-trial
-  completed_at: '2026-11-25T08:01:38.470348+00:00'
-  evidence:
-  - ../.generated/release-66024/trial/issue_verified_local_delivery.json
+  status: pending
 approvals:
 - role: release_owner
   status: pending
 - role: pilot_operator
   status: pending
-engineering_trial_source:
-  candidate_commit: 469493f7d796a838670a18af648e8121fe84c025
-  wheel_sha256: f95b448fdc6dfd3b6561a93388a34c92eb58d205c16195984cf98f1da67ff946
-  basis: same_runtime_product_payload
-evidence_archive:
-  root: ../.generated/release-66024/trial
-  checksums: ../.generated/release-66024/trial/SHA256SUMS
-  checksums_sha256: 19cc0a0f2654ddbd018bcc8d163c6b87e97f43362b20edc0e245e733ff701cb5
-investigation_quality:
-  path: .generated/release-66024/quality/candidate-quality-proof.diagnostic.json
-  sha256: 8581106980849cd0a5f301511d227c903a38fb3baf486d91674053ee6ab2a709
-release_quality_exception: 0.18.0-66024-historical-attempt/v1
-release_quality_exception_decision:
-  path: .generated/release-66024/decision.json
-  sha256: 6bebc4b6ec08de38ec66f8ef70f37f80dbfd42f060aacf451764485c0eef9414

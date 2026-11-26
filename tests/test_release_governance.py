@@ -327,7 +327,7 @@ class ReleaseGovernanceTest(unittest.TestCase):
             artifacts = base / "artifacts"
             root.mkdir()
             artifacts.mkdir()
-            (root / "VERSION").write_text("1.2.3", encoding="utf-8")
+            (root / "VERSION").write_text("0.17.0", encoding="utf-8")
             for relative in release_archive.document_paths(root):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -337,7 +337,7 @@ class ReleaseGovernanceTest(unittest.TestCase):
             for scenario_id in validate_team_trial.REQUIRED_SCENARIOS:
                 (evidence_dir / f"{scenario_id}.json").write_text("{}", encoding="utf-8")
             team_plan = root / "team-trial.yaml"
-            team_plan.write_text(yaml.safe_dump(self.trial_plan(passed=True)), encoding="utf-8")
+            team_plan.write_text(yaml.safe_dump(dict(self.trial_plan(passed=True), product_version="0.17.0")), encoding="utf-8")
             subprocess.run(["git", "init", "-q", str(root)], check=True)
             subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.com"], check=True)
             subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
@@ -352,7 +352,7 @@ class ReleaseGovernanceTest(unittest.TestCase):
             subprocess.run(['git', '-C', str(root), 'add', '.'], check=True)
             subprocess.run(['git', '-C', str(root), 'commit', '-qm', 'record candidate-bound approvals'], check=True)
             wheel = artifacts / "test.whl"
-            self.write_wheel(wheel, "1.2.3")
+            self.write_wheel(wheel, "0.17.0")
             manifest = artifacts / "release-manifest.json"
             manifest.write_text(
                 json.dumps(build_release_manifest.build_manifest(wheel, root / "VERSION", root)),
@@ -393,7 +393,7 @@ class ReleaseGovernanceTest(unittest.TestCase):
             blocked = {
                 "status": "blocked",
                 "errors": ["approval release_owner is not approved"],
-                "team_trial": {"product_version": "1.2.3"},
+                "team_trial": {"product_version": "1.2.3", "approved_roles": 0},
             }
             with mock.patch.object(release_readiness, "evaluate", return_value=blocked), \
                     mock.patch.object(

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import site
-import shutil
+import stat
+import shlex
 import subprocess
 import sys
 import time
@@ -20,7 +22,7 @@ from .issue_intake import (
     configure_project, draft_root, list_tasks, require_run_id, read_draft,
     read_explicit_text, read_project, save_draft, task_diagnostic,
 )
-from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, verify_contract
+from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contract, sha256_file, verify_contract
 from .run_status import StatusError, build_status
 from .qualification import QualificationError, inspect_branch, assess_run, prepare_scenario, export_evidence, verify_archive
 from .replay_workflow import replay_status, advance_arguments, record_advance, explain_run, diagnose_run, qualification_summary, configure_runtime
@@ -152,34 +154,27 @@ def command_install_skills(args: argparse.Namespace) -> int:
         default_target, default_mode = INSTALL_PROFILES[args.runtime]
     target = Path(args.target or default_target).expanduser().resolve()
     mode = default_mode if args.mode == "auto" else args.mode
-    target.mkdir(parents=True, exist_ok=True)
-    installed: list[str] = []
-    for name in published_skill_names(root):
-        source = (root / "skills" / name).resolve()
-        destination = target / name
-        if not source.is_dir():
-            raise CliError(f"published skill directory is missing: {source}")
-        if mode == "symlink" and destination.is_symlink() and destination.resolve() == source:
-            installed.append(name)
-            continue
-        if destination.exists() or destination.is_symlink():
-            if not args.force:
-                raise CliError(f"skill destination already exists: {destination}; use --force to replace it")
-            if destination.is_dir() and not destination.is_symlink():
-                shutil.rmtree(destination)
-            else:
-                destination.unlink()
-        if mode == "symlink":
-            destination.symlink_to(source, target_is_directory=True)
-        else:
-            shutil.copytree(source, destination)
-            if args.runtime == "hermes":
-                add_hermes_requirements(destination / "SKILL.md")
-            (destination / ".cirrodata-install.json").write_text(
-                json.dumps({"product_version": __version__, "runtime": args.runtime, "mode": mode}, indent=2) + "\n",
-                encoding="utf-8",
-            )
-        installed.append(name)
+    from .skill_install import install
+
+    installed = published_skill_names(root)
+    sources = {name: (root / "skills" / name).resolve() for name in installed}
+
+    def prepare_copy(destination):
+        if args.runtime == "hermes":
+            add_hermes_requirements(destination / "SKILL.md")
+        (destination / ".cirrodata-install.json").write_text(
+            json.dumps({"product_version": __version__, "runtime": args.runtime, "mode": mode}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    try:
+        recover = getattr(args, "recover", False)
+        install(target, sources, mode=mode, force=args.force, prepare_copy=prepare_copy, recover_only=recover)
+        if recover:
+            print(f"Skill installation recovery complete: {target}")
+            return 0
+    except (OSError, ValueError) as exc:
+        raise CliError(str(exc)) from exc
     print(
         f"Installed {len(installed)} CirroData Skills into {target} "
         f"(runtime={args.runtime}, mode={mode})"
@@ -398,6 +393,14 @@ def command_issue_bind(args: argparse.Namespace) -> int:
 
 def command_tasks_list(args: argparse.Namespace) -> int:
     tasks = list_tasks(args.workspace)
+    if getattr(args, "handoff", False):
+        for task in tasks:
+            command = shlex.join(["cirrodata-skills", "tasks", "resume", "--workspace",
+                                  str(Path(args.workspace).expanduser().resolve()), "--run-id", task["run_id"]])
+            print(f"{task['run_id']}  {task.get('summary') or ''}\n  {command}")
+        if not tasks:
+            print("No tasks in this workspace.")
+        return 0
     if args.json:
         print(json.dumps(tasks, indent=2, ensure_ascii=False))
     else:
@@ -412,6 +415,73 @@ def command_tasks_list(args: argparse.Namespace) -> int:
         if not tasks:
             print("No tasks in this workspace.")
     return 0
+
+
+def read_handoff_member(directory_fd: int, name: str, limit: int) -> bytes | None:
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            raise ValueError("expected a bounded regular file")
+        raw = stream.read(limit + 1)
+        if len(raw) != info.st_size:
+            raise ValueError("handoff file changed during read")
+        return raw
+
+
+def show_first_pass(workspace, run_id, contract_path, contract, stage):
+    directory = workspace / "inputs" / run_id
+    source = directory / "first-pass.json"
+    receipt = directory / "first-pass.sha256"
+    selection = ["--workspace", str(workspace), "--run-id", run_id]
+    try:
+        if Path(contract["input_root"]) != directory or directory.resolve() != directory:
+            raise ValueError("unexpected task input directory")
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        try:
+            inputs_fd = os.open(workspace / "inputs", flags)
+            try:
+                fd = os.open(run_id, flags, dir_fd=inputs_fd)
+            finally:
+                os.close(inputs_fd)
+        except FileNotFoundError:
+            raw = checksum = None
+        else:
+            try:
+                raw = read_handoff_member(fd, source.name, 4194304)
+                checksum = read_handoff_member(fd, receipt.name, 256)
+            finally:
+                os.close(fd)
+        if raw is None and checksum is None:
+            if stage == "inputs_bound":
+                print(f"No saved first-pass report at {source}. If another operator ran it, request their report and checksum.")
+                print("For a new read-only investigation, set INDEX_DIR to the bound source tree's index:")
+                print(shlex.join(["cirrodata-skills", "replay", "investigate-v2", *selection])
+                      + ' --index-dir "${INDEX_DIR:?set the exact-tree index path}"')
+            return True
+        if raw is None or checksum is None:
+            raise ValueError("report or checksum missing")
+        digest = hashlib.sha256(raw).hexdigest()
+        if checksum.rstrip(b"\r\n") != f"{digest}  first-pass.json".encode("ascii"):
+            raise ValueError("first-pass.sha256 does not match this report")
+        data = json.loads(raw)
+        if (not isinstance(data, dict) or data.get("schema_version") != "cirrodata.localization-investigation/v2"
+                or data.get("run_id") != run_id or data.get("baseline_commit") != contract["repository"]["base_sha"]
+                or data.get("input_sha256") != sha256_file(contract_path)):
+            raise ValueError("report belongs to another task, contract or source tree")
+    except (OSError, ValueError, RecursionError) as exc:
+        print(f"First-pass handoff verification blocked: {exc}")
+        print(f"Preserve {source} and {receipt}. Compare both with the handing operator's originals.")
+        return False
+    print(f"已有首轮报告 / Saved first-pass report: {source}")
+    print(f"Verified first-pass SHA-256: {digest}")
+    print("Use this digest for --source-sha256. The fragment parent SHA identifies a follow-up in the fragment history.")
+    print(shlex.join(["cirrodata-skills", "replay", "investigation-status", *selection,
+                      "--source-report", str(source), "--source-sha256", digest, "--summary-only"]))
+    return True
 
 
 def command_tasks_resume(args: argparse.Namespace) -> int:
@@ -438,6 +508,12 @@ def command_tasks_resume(args: argparse.Namespace) -> int:
     )
     report["binding_check"] = "post_execution_read_only" if post_execution else "strict_clean_baseline"
     print_summary(report, json_output=args.json)
+    if not args.json:
+        if not show_first_pass(workspace, args.run_id, path, payload, report.get("authoritative_stage")):
+            return 2
+        if report.get("authoritative_stage") == "inputs_bound":
+            print("Repair workflow (inspect prerequisites before choosing execution):")
+            print(shlex.join(["cirrodata-skills", "replay", "status", "--workspace", str(workspace), "--run-id", args.run_id]))
     return 0
 
 
@@ -931,7 +1007,11 @@ def build_parser() -> argparse.ArgumentParser:
         add_environment_argument(task, "--workspace", "CIRRODATA_WORKSPACE")
         if name in {"resume", "diagnose"}:
             add_environment_argument(task, "--run-id", "RUN_ID")
-        if name != "diagnose":
+        if name == "list":
+            view = task.add_mutually_exclusive_group()
+            view.add_argument("--handoff", action="store_true", help="Show task names and copyable resume commands")
+            view.add_argument("--json", action="store_true")
+        elif name != "diagnose":
             task.add_argument("--json", action="store_true")
         task.set_defaults(handler=handler)
 
@@ -958,7 +1038,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="auto",
         help="Installation mode (default: profile-specific)",
     )
-    install.add_argument("--force", action="store_true")
+    action = install.add_mutually_exclusive_group()
+    action.add_argument("--force", action="store_true")
+    action.add_argument("--recover", action="store_true", help="Finish recovery without starting an installation")
     install.set_defaults(handler=command_install_skills)
     return parser
 
