@@ -11,7 +11,7 @@ CirroData Skills 将 issue 证据、候选补丁、可编辑文件范围、运�
 
 冻结集共 20 例，其中 12 例可独立配对评分，固定原九例首轮完整命中 8/9。存储／恢复和权限／事务各只有 1 个可评分案例。#66024 缺少与旧报告匹配的历史配对证据。本版未验证该案例的定位质量。
 
-见[发布说明与安装回退](docs/v0.18.0-release-notes.md)、[发布验收](docs/v0.18.0-release-acceptance.md)和[版本目录](docs/releases/README.md)。
+见[发布说明与安装回退](docs/v0.18.0-release-notes.md)、[发布验收](docs/v0.18.0-release-acceptance.md)和[版本目录](docs/releases/README.md)。日常操作、源码调查与历史记录可从[文档首页](docs/README.md)查找。
 
 它主要解决四件事：把人工确认的问题材料冻结为输入；将问题语义定位到有限源码和测试范围；
 在不修改 Doris worktree 的前提下生成候选补丁；在独立授权后执行补丁、定向验证和本地交付。
@@ -380,7 +380,7 @@ make evaluate-clue-impact PYTHON=.venv/bin/python
 make validate-no-repo PYTHON=.venv/bin/python
 ```
 
-需要 AST 增强索引时安装 `.[ast]`。发布构建和人工门禁见 [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md)，不在日常 issue 操作中执行。
+需要 AST 增强索引时安装 `.[ast]`。筹备发布时，请按目标版本选择制品和验收说明。[文档首页](docs/README.md#查版本和验收结果)
 
 ## 仓库结构
 
@@ -400,20 +400,9 @@ docs/              design, operator, compatibility and release guides
 
 ## 文档导航
 
-| 文档 | 用途 |
-|---|---|
-| [`docs/operator-guide.md`](docs/operator-guide.md) | 日常 issue 操作和阶段说明 |
-| [`docs/issue-description-template.md`](docs/issue-description-template.md) | 手工整理问题描述、复现及附件 |
-| [`docs/v0.12.0-agent-runtime-replay.md`](docs/v0.12.0-agent-runtime-replay.md) | Hermes/Claude 输入恢复与两次完整修复闭环回放 |
-| [`docs/candidate-quality-and-delivery-contract.md`](docs/candidate-quality-and-delivery-contract.md) | Candidate Quality Gate 与本地交付契约 |
-| [`docs/compatibility-matrix.md`](docs/compatibility-matrix.md) | 已验证环境和明确不支持范围 |
-| [`docs/localization-governance.md`](docs/localization-governance.md) | 声明式定位规则、跨路由回归与 held-out 声明边界 |
-| [`examples/case-catalog.yaml`](examples/case-catalog.yaml) | 已审查真实 issue 能力矩阵 |
-| [`docs/release-checklist.md`](docs/release-checklist.md) | 发布自动与人工门禁 |
-| [`docs/release-operator-runbook.md`](docs/release-operator-runbook.md) | wheel、archive、tag 和 Release 流程 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 版本变化 |
-
-历史版本设计记录保留在 `docs/`，用于追溯决策，不作为当前版本的日常操作入口。
+- [文档首页](docs/README.md)按任务列出工单录入、只读调查、恢复和交付的入口。
+- [版本说明目录](docs/releases/README.md)按已发布标签查说明、日期及下载地址。[CHANGELOG](CHANGELOG.md)记录逐版变更。
+- [工程记录归档](docs/archive/README.md)可按版本查范围冻结、试验、复盘和审查记录。
 
 ## Release
 

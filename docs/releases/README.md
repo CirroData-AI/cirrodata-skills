@@ -28,3 +28,5 @@
 | [v0.4.0](v0.4.0.md) | 2026-08-24 | 正式版 | [Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.4.0) |
 
 已有发布说明沿用原路径。后续版本在发布后登记实际标签、日期、类型和下载地址，每个版本维护一个面向使用者的说明入口。
+
+查开发期的冻结范围、回放和评审，请到[工程记录归档](../archive/README.md)。安装和日常使用见[文档首页](../README.md)。
