@@ -1,0 +1,748 @@
+{
+  "profile": "0.19.1-fragment-replay/v1",
+  "reference_candidate": "40ece336ddfe1b4927e0cb0aab0dbbc56a4fc9bd",
+  "max_options": 8,
+  "max_reads": 2,
+  "display_chars": 6000,
+  "limits": {
+    "max_files": 11,
+    "max_terms": 12,
+    "max_hits_per_term": 64,
+    "max_inspected_files": 64,
+    "max_blob_bytes": 65536,
+    "max_source_bytes": 262144
+  },
+  "regression_reference_sha256": "608e6dcd0e3915dfc809361e74801f966a1c0dcfe87eda3c699392de01ed610c",
+  "cases": {
+    "68716": {
+      "kind": "fragments",
+      "input_sha256": "c18d0b231a137b5d58fe50b660ca221be82553d34bb901c493c0d92f28241bda",
+      "query": "substring_index with negative count and a self-overlapping delimiter returns different values for literal and column arguments in FE constant folding versus BE execution.",
+      "commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "budget": {
+        "inspected_bytes": 261858,
+        "inspected_files": 16,
+        "total_search_probes": 4,
+        "selected_files": 8
+      },
+      "returned_options": [
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+        "be/src/exprs/function/function_string_search.cpp",
+        "regression-test/suites/nereids_p0/expression/fold_constant/fold_constant_string_arithmatic.groovy",
+        "regression-test/suites/query_p0/sql_functions/string_functions/test_string_function.groovy",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/parser/LogicalPlanBuilderForEncryption.java",
+        "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/scalar/SubstringIndex.java",
+        "fe/fe-core/src/main/java/org/apache/doris/catalog/HashDistributionInfo.java",
+        "fe/fe-core/src/main/java/org/apache/doris/analysis/DistributionDesc.java"
+      ],
+      "reads": [
+        {
+          "role": "fe",
+          "path": "fe/fe-core/src/main/java/org/apache/doris/nereids/trees/expressions/functions/executable/StringArithmetic.java",
+          "blob": "0995c68c55924738d16aacf790c303dbf85daf1a",
+          "markers": [
+            "split(Pattern.quote(chr.getValue()), -1)",
+            "leftIndex = parts.length + number.getValue()",
+            "return castStringLikeLiteral(first, sb.toString())"
+          ],
+          "request_bytes_limit": 8192,
+          "round_read_limit": 46672,
+          "offset": 30238,
+          "length": 8192,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "substringIndex"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        },
+        {
+          "role": "be",
+          "path": "be/src/exprs/function/function_string_search.cpp",
+          "blob": "a7e3fa0cbf3b977563a70c5fc262f3117944d7f8",
+          "markers": [
+            "int neg_part_number = -part_number",
+            "substr.rfind(delimiter_str, offset)",
+            "++num == neg_part_number",
+            "str.data + offset + delimiter_size"
+          ],
+          "request_bytes_limit": 4096,
+          "round_read_limit": 40387,
+          "offset": 22705,
+          "length": 4096,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "substring_index",
+              "part_number"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        }
+      ],
+      "fallback": false,
+      "input_name": "68716.yaml",
+      "tree": "d3ea814b80d1f0f2631580a68fc9fa01372da663",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "tree_sha": "d3ea814b80d1f0f2631580a68fc9fa01372da663",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "b2c7941fed08a7d7a457e264168604eb750b5b79b69d4d227da126912340593c",
+          "symbols.jsonl": "cfe3a5c6e74b46bf775eab92e79de9f124955a9d2b8a4c1987577c7653e97d3a",
+          "tests.jsonl": "c9e234ad6029e148f1c6b8686651f45e38e43b7cdeb0ea39cc4378b53d7ac60e",
+          "relations.jsonl": "c4d5b63e930bccae472b10c5634a0906f4ca93edcf6460757499fcc3e748cf26"
+        }
+      }
+    },
+    "token-tail-back": {
+      "kind": "fragments",
+      "input_sha256": "e9d88623dd0031ba5c71c74416d0756fd9dce8e8f5a38ff679ed6559b9ef5704",
+      "query": "TOKEN_TAIL with a negative count and an overlapping separator gives different values for FE constant folding and BE column execution.",
+      "commit": "4535e809784b75be415876f766f938aed269c072",
+      "budget": {
+        "inspected_bytes": 7104,
+        "inspected_files": 2,
+        "total_search_probes": 2,
+        "selected_files": 2
+      },
+      "returned_options": [
+        "planner/TextRules.java",
+        "vector/TokenFrames.cpp"
+      ],
+      "reads": [
+        {
+          "role": "fe",
+          "path": "planner/TextRules.java",
+          "blob": "08d02615beebd8d233d4f3c8dbc94e80c1776239",
+          "markers": [
+            "value.split(Pattern.quote(delimiter), -1)",
+            "return pieces[pieces.length - 1]"
+          ],
+          "request_bytes_limit": 8192,
+          "round_read_limit": 441,
+          "offset": 132,
+          "length": 309,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "evaluateTokens"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        },
+        {
+          "role": "be",
+          "path": "vector/TokenFrames.cpp",
+          "blob": "0e3f5b0a563ea6e84c4dfe7f05e511812fce8b5c",
+          "markers": [
+            "if (ordinal < 0)",
+            "buffer.rfind(needle)",
+            "return buffer.substr(backward_cursor + needle.size())"
+          ],
+          "request_bytes_limit": 4096,
+          "round_read_limit": 6663,
+          "offset": 6401,
+          "length": 262,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "token_tail",
+              "ordinal"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        }
+      ],
+      "fallback": false,
+      "input_name": "token-tail-back-valid.yaml",
+      "tree": "9cc65f6404d49e4c900674aa5f23e3d31d3fd3ef",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "4535e809784b75be415876f766f938aed269c072",
+        "tree_sha": "9cc65f6404d49e4c900674aa5f23e3d31d3fd3ef",
+        "producer_version": "2026-11-16-v2.31-regression-support-roles",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "f910b83bb9c8a7b8ac0f62091adf16110b2bbbab15cb0284cd8f1f808f275e79",
+          "symbols.jsonl": "99284dd1b4f861a0f2003516fc6a2a318d0f83658efaba31e49998667595fc07",
+          "tests.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "relations.jsonl": "68d71cd456810df84e04af77f944e214e550d71edcc2c86e8ad356860d14ed7c"
+        }
+      }
+    },
+    "token-tail-forward": {
+      "kind": "fragments",
+      "input_sha256": "432c3f2dcc95de8450fda6aab8b7896adce04ed7ec4f1600532c563a9e0f8519",
+      "query": "TOKEN_TAIL with a positive count uses FE constant folding and BE column execution. Check the prefix for one literal and one column.",
+      "commit": "4535e809784b75be415876f766f938aed269c072",
+      "budget": {
+        "inspected_bytes": 7104,
+        "inspected_files": 2,
+        "total_search_probes": 2,
+        "selected_files": 2
+      },
+      "returned_options": [
+        "planner/TextRules.java",
+        "vector/TokenFrames.cpp"
+      ],
+      "reads": [
+        {
+          "role": "fe",
+          "path": "planner/TextRules.java",
+          "blob": "08d02615beebd8d233d4f3c8dbc94e80c1776239",
+          "markers": [
+            "if (ordinal > 0) return pieces[0]"
+          ],
+          "request_bytes_limit": 8192,
+          "round_read_limit": 441,
+          "offset": 132,
+          "length": 309,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "evaluateTokens"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        },
+        {
+          "role": "be",
+          "path": "vector/TokenFrames.cpp",
+          "blob": "0e3f5b0a563ea6e84c4dfe7f05e511812fce8b5c",
+          "markers": [
+            "if (ordinal > 0)",
+            "buffer.find(needle)",
+            "return buffer.substr(0, forward_cursor)"
+          ],
+          "request_bytes_limit": 4096,
+          "round_read_limit": 6663,
+          "offset": 50,
+          "length": 4096,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "token_tail"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        }
+      ],
+      "fallback": false,
+      "input_name": "token-tail-forward-valid.yaml",
+      "tree": "9cc65f6404d49e4c900674aa5f23e3d31d3fd3ef",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "4535e809784b75be415876f766f938aed269c072",
+        "tree_sha": "9cc65f6404d49e4c900674aa5f23e3d31d3fd3ef",
+        "producer_version": "2026-11-16-v2.31-regression-support-roles",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "f910b83bb9c8a7b8ac0f62091adf16110b2bbbab15cb0284cd8f1f808f275e79",
+          "symbols.jsonl": "99284dd1b4f861a0f2003516fc6a2a318d0f83658efaba31e49998667595fc07",
+          "tests.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "relations.jsonl": "68d71cd456810df84e04af77f944e214e550d71edcc2c86e8ad356860d14ed7c"
+        }
+      }
+    },
+    "helper-dispatch": {
+      "kind": "fragments",
+      "input_sha256": "e9d88623dd0031ba5c71c74416d0756fd9dce8e8f5a38ff679ed6559b9ef5704",
+      "query": "TOKEN_TAIL with a negative count and an overlapping separator gives different values for FE constant folding and BE column execution.",
+      "commit": "b19468947b64d506b2769b0d1f6d48b0255d36e1",
+      "budget": {
+        "inspected_bytes": 7420,
+        "inspected_files": 2,
+        "total_search_probes": 2,
+        "selected_files": 2
+      },
+      "returned_options": [
+        "planner/TextRules.java",
+        "vector/TokenFrames.cpp"
+      ],
+      "reads": [
+        {
+          "role": "fe",
+          "path": "planner/TextRules.java",
+          "blob": "08d02615beebd8d233d4f3c8dbc94e80c1776239",
+          "markers": [
+            "value.split(Pattern.quote(delimiter), -1)",
+            "return pieces[pieces.length - 1]"
+          ],
+          "request_bytes_limit": 8192,
+          "round_read_limit": 441,
+          "offset": 132,
+          "length": 309,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "evaluateTokens"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        },
+        {
+          "role": "be",
+          "path": "vector/TokenFrames.cpp",
+          "blob": "4f772044c55b316d3f580e5405919669a1d638b1",
+          "markers": [
+            "std::string execute_impl(",
+            "return buffer;"
+          ],
+          "request_bytes_limit": 4096,
+          "round_read_limit": 6979,
+          "offset": 50,
+          "length": 4096,
+          "selection_evidence": {
+            "basis": "source_checked_sql_callable",
+            "terms": [
+              "token_tail"
+            ],
+            "reason": "The inspected source contains the SQL callable declaration or its execution counterpart. Compare responsibilities and look for counterevidence."
+          }
+        }
+      ],
+      "fallback": true,
+      "input_name": "token-tail-back-valid.yaml",
+      "tree": "62a7b0d4b6b55a7bb68d4f758a214e23ec4f955e",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "b19468947b64d506b2769b0d1f6d48b0255d36e1",
+        "tree_sha": "62a7b0d4b6b55a7bb68d4f758a214e23ec4f955e",
+        "producer_version": "2026-11-16-v2.31-regression-support-roles",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "80883c3c567884131b44698dcacb2d85a1c2ea2a56a14e8dacc788d017bf0221",
+          "symbols.jsonl": "bc2b4455016023d869e594c09f27a9d1646afd122d3b12024e5570b82ba78ce8",
+          "tests.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "relations.jsonl": "14113d27bc466b53633969780414fa2ac9050f993567d24db176f5e51c0d8d82"
+        }
+      }
+    },
+    "issue-50939-numeric-date-cast": {
+      "kind": "nine",
+      "input_sha256": "6b63d188e4c361576cf55ef2c55b091f26c5417e88aaf4e2eb8cbc8d742a5b6b",
+      "query": "On branch-3.1, casting the fractional numeric value 1.01 to DATE incorrectly returns 2000-01-01. Invalid fractional numeric DATE input should return NULL while valid YYYYMMDD numeric casts remain supported.",
+      "commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "budget": {
+        "inspected_bytes": 262006,
+        "inspected_files": 14,
+        "total_search_probes": 3,
+        "selected_files": 11
+      },
+      "files_sha256": "cc90c0f9011ed94db9d3824f04122c33cad9c4b1739d0cc57dc220a597a536e7",
+      "complete_hit": true,
+      "unrelated": 2,
+      "files": 11,
+      "input_name": "issue-50939-numeric-date-cast.yaml",
+      "tree": "474cfecc04b820b15e6fcca8298e018cce306b76",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+        "tree_sha": "474cfecc04b820b15e6fcca8298e018cce306b76",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+          "symbols.jsonl": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+          "tests.jsonl": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+          "relations.jsonl": "a1a1dbc4eca6e934f4fe2693871ac513122b789fe2a8e5f28ceb157e8c1b70b7"
+        }
+      }
+    },
+    "issue-51008-distribution-column-length": {
+      "kind": "nine",
+      "input_sha256": "f4ce1e0f79446e1c6ac3457f2dfaa1a49683bdaf56436e8b99efeb7c7d19ba4f",
+      "query": "ALTER TABLE MODIFY COLUMN changes the length of a DISTRIBUTED BY HASH column without rejection.",
+      "commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "budget": {
+        "inspected_bytes": 261715,
+        "inspected_files": 12,
+        "total_search_probes": 2,
+        "selected_files": 7
+      },
+      "files_sha256": "ad8783bbfaca4250f304bb5510d208b3a8d0b94b3026ff3b96f4721fd483f876",
+      "complete_hit": true,
+      "unrelated": 5,
+      "files": 7,
+      "input_name": "issue-51008-distribution-column-length.yaml",
+      "tree": "474cfecc04b820b15e6fcca8298e018cce306b76",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+        "tree_sha": "474cfecc04b820b15e6fcca8298e018cce306b76",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+          "symbols.jsonl": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+          "tests.jsonl": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+          "relations.jsonl": "a1a1dbc4eca6e934f4fe2693871ac513122b789fe2a8e5f28ceb157e8c1b70b7"
+        }
+      }
+    },
+    "issue-51062-modulo-boundary": {
+      "kind": "nine",
+      "input_sha256": "7200aa14d3d35eb0f44c5c4cc5898bdaa65f56255f3ea96a1892d5458f43645c",
+      "query": "On branch-3.1, vectorized modulo raises INVALID_ARGUMENT for the minimum signed INT value divided by minus one. Modulo should return zero instead of inheriting signed division overflow behavior.",
+      "commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "budget": {
+        "inspected_bytes": 261850,
+        "inspected_files": 33,
+        "total_search_probes": 6,
+        "selected_files": 6
+      },
+      "files_sha256": "ae1067cae7a1e32dffdfcb25e42d4393dec7ffbc15bfe9a113fff3836e338ac8",
+      "complete_hit": true,
+      "unrelated": 1,
+      "files": 6,
+      "input_name": "issue-51062-modulo-boundary.yaml",
+      "tree": "474cfecc04b820b15e6fcca8298e018cce306b76",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+        "tree_sha": "474cfecc04b820b15e6fcca8298e018cce306b76",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+          "symbols.jsonl": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+          "tests.jsonl": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+          "relations.jsonl": "a1a1dbc4eca6e934f4fe2693871ac513122b789fe2a8e5f28ceb157e8c1b70b7"
+        }
+      }
+    },
+    "issue-51168-create-view-analysis": {
+      "kind": "nine",
+      "input_sha256": "45fc0d74447ddc92446575a4401a9e6551b068e8b45fdbce86e7ec0396200f59",
+      "query": "A Nereids CREATE VIEW with a CTE and SELECT star persists an inner column with an outer qualifier.",
+      "commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "budget": {
+        "inspected_bytes": 261255,
+        "inspected_files": 21,
+        "total_search_probes": 0,
+        "selected_files": 11
+      },
+      "files_sha256": "c76cd50cc3ce8d4e113ab60626b070fee2d09512c0f5b7a8244e0412f8bcfa35",
+      "complete_hit": true,
+      "unrelated": 4,
+      "files": 11,
+      "input_name": "issue-51168-create-view-analysis.yaml",
+      "tree": "474cfecc04b820b15e6fcca8298e018cce306b76",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+        "tree_sha": "474cfecc04b820b15e6fcca8298e018cce306b76",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+          "symbols.jsonl": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+          "tests.jsonl": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+          "relations.jsonl": "a1a1dbc4eca6e934f4fe2693871ac513122b789fe2a8e5f28ceb157e8c1b70b7"
+        }
+      }
+    },
+    "issue-51188-mysql-local-infile": {
+      "kind": "nine",
+      "input_sha256": "46b13a0bd9600ddf491f4a51413972db75ab1fab1af9dc9c32c8d26d0a756f20",
+      "query": "LOAD DATA LOCAL INFILE to a missing partition can disconnect the current MySQL connection.",
+      "commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "budget": {
+        "inspected_bytes": 261655,
+        "inspected_files": 17,
+        "total_search_probes": 4,
+        "selected_files": 11
+      },
+      "files_sha256": "aa1a07de8e8e71cd6bae3ad6099aa097b2cf070b22eea15c812c5e8e7d55601d",
+      "complete_hit": true,
+      "unrelated": 6,
+      "files": 11,
+      "input_name": "issue-51188-mysql-local-infile.yaml",
+      "tree": "474cfecc04b820b15e6fcca8298e018cce306b76",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+        "tree_sha": "474cfecc04b820b15e6fcca8298e018cce306b76",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+          "symbols.jsonl": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+          "tests.jsonl": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+          "relations.jsonl": "a1a1dbc4eca6e934f4fe2693871ac513122b789fe2a8e5f28ceb157e8c1b70b7"
+        }
+      }
+    },
+    "issue-64803-string-split-return": {
+      "kind": "nine",
+      "input_sha256": "5f27cce7ee0ce8ad8a9412777ce5bb7d97f6b77a6efcc96a63e64532cc27c3e9",
+      "query": "split_by_string with an empty input returns an empty array instead of one empty string.",
+      "commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "budget": {
+        "inspected_bytes": 241392,
+        "inspected_files": 14,
+        "total_search_probes": 2,
+        "selected_files": 6
+      },
+      "files_sha256": "787addf3cf8e0c1484e3575d0b2c225a89125e5625d4cb52306e0d58af29a3ed",
+      "complete_hit": false,
+      "unrelated": 2,
+      "files": 6,
+      "input_name": "issue-64803-string-split-return.yaml",
+      "tree": "474cfecc04b820b15e6fcca8298e018cce306b76",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+        "tree_sha": "474cfecc04b820b15e6fcca8298e018cce306b76",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+          "symbols.jsonl": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+          "tests.jsonl": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+          "relations.jsonl": "a1a1dbc4eca6e934f4fe2693871ac513122b789fe2a8e5f28ceb157e8c1b70b7"
+        }
+      }
+    },
+    "issue-66419-mysql-load-reserved-identifier": {
+      "kind": "nine",
+      "input_sha256": "bc8a2bac492b207b72fa62b3a5f86d98df28448d73d13c61880fb2d6096c7e02",
+      "query": "LOAD DATA LOCAL INFILE rejects a backtick-quoted reserved-word column in its SQL column list even though SELECT, INSERT, and a direct Stream Load columns header accept the quoted identifier.",
+      "commit": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+      "budget": {
+        "inspected_bytes": 261655,
+        "inspected_files": 17,
+        "total_search_probes": 3,
+        "selected_files": 11
+      },
+      "files_sha256": "aa1a07de8e8e71cd6bae3ad6099aa097b2cf070b22eea15c812c5e8e7d55601d",
+      "complete_hit": true,
+      "unrelated": 5,
+      "files": 11,
+      "input_name": "issue-66419-mysql-load-reserved-identifier.yaml",
+      "tree": "474cfecc04b820b15e6fcca8298e018cce306b76",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "7f5ba43de6c7f148e1dacdb7cb838394d2ec1537",
+        "tree_sha": "474cfecc04b820b15e6fcca8298e018cce306b76",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "afca20c902b953d322681f1fe1282a8be564f575119990e501b0661e18a6d217",
+          "symbols.jsonl": "f144d8f66175da026d525ab158b22616ca0c78ab0c3369d33f86824a75282429",
+          "tests.jsonl": "60950507b8a10eae05d260446df56d83d8a974c9fdf92dde96abe81802dab5b5",
+          "relations.jsonl": "a1a1dbc4eca6e934f4fe2693871ac513122b789fe2a8e5f28ceb157e8c1b70b7"
+        }
+      }
+    },
+    "community-68714-v1": {
+      "kind": "nine",
+      "input_sha256": "4b50c732e5d0a262c24165a813bf8245224c58a84db2be5248afefb723888cba",
+      "query": "A nonzero tiny DOUBLE literal evaluates to false in BOOLEAN casts and predicates, while the same value in a column evaluates to true.",
+      "commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "budget": {
+        "inspected_bytes": 260654,
+        "inspected_files": 18,
+        "total_search_probes": 7,
+        "selected_files": 11
+      },
+      "files_sha256": "1e363f35393bee61f6d84b31bc90677956908dd67ee8f16f58218b0780a107e5",
+      "complete_hit": true,
+      "unrelated": 3,
+      "files": 11,
+      "input_name": "community-68714-v1.yaml",
+      "tree": "d3ea814b80d1f0f2631580a68fc9fa01372da663",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "tree_sha": "d3ea814b80d1f0f2631580a68fc9fa01372da663",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "b2c7941fed08a7d7a457e264168604eb750b5b79b69d4d227da126912340593c",
+          "symbols.jsonl": "cfe3a5c6e74b46bf775eab92e79de9f124955a9d2b8a4c1987577c7653e97d3a",
+          "tests.jsonl": "c9e234ad6029e148f1c6b8686651f45e38e43b7cdeb0ea39cc4378b53d7ac60e",
+          "relations.jsonl": "c4d5b63e930bccae472b10c5634a0906f4ca93edcf6460757499fcc3e748cf26"
+        }
+      }
+    },
+    "community-68749-v1": {
+      "kind": "nine",
+      "input_sha256": "8eeed5d471605e78793459ca962aa654f3df6f781d9cee4397f6c84e26038f9f",
+      "query": "CREATE TABLE accepts a BITMAP distribution column in a DUPLICATE KEY table; unsupported distribution types should be rejected.",
+      "commit": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+      "budget": {
+        "inspected_bytes": 261635,
+        "inspected_files": 16,
+        "total_search_probes": 2,
+        "selected_files": 10
+      },
+      "files_sha256": "f37710a28d8704c063ccc1cd63f404d598f423cb3e43ceeea05209ce70c2fcad",
+      "complete_hit": true,
+      "unrelated": 5,
+      "files": 10,
+      "input_name": "community-68749-v1.yaml",
+      "tree": "d3ea814b80d1f0f2631580a68fc9fa01372da663",
+      "index_binding": {
+        "schema_version": "cirrodata.repository-index-binding/v2",
+        "status": "bound",
+        "head_sha": "5dbec55b399c2c4323f565bb2c6745cacb574416",
+        "tree_sha": "d3ea814b80d1f0f2631580a68fc9fa01372da663",
+        "producer_version": "2026-11-12-v2.29-written-java-supertype-clauses",
+        "extraction_config": {
+          "max_file_size_kb": 512,
+          "enable_tree_sitter": false,
+          "tree_sitter_languages": [
+            "cpp",
+            "java",
+            "python"
+          ],
+          "fallback_regex": true,
+          "relation_index_version": 1
+        },
+        "index_files_sha256": {
+          "files.jsonl": "b2c7941fed08a7d7a457e264168604eb750b5b79b69d4d227da126912340593c",
+          "symbols.jsonl": "cfe3a5c6e74b46bf775eab92e79de9f124955a9d2b8a4c1987577c7653e97d3a",
+          "tests.jsonl": "c9e234ad6029e148f1c6b8686651f45e38e43b7cdeb0ea39cc4378b53d7ac60e",
+          "relations.jsonl": "c4d5b63e930bccae472b10c5634a0906f4ca93edcf6460757499fcc3e748cf26"
+        }
+      }
+    }
+  }
+}

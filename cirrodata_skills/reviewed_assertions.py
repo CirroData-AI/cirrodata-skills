@@ -55,7 +55,8 @@ def check_golden_order(source: str, output: str) -> dict:
 
 def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo: Path) -> dict:
     plans = validate_consumed_review(root, manifest)
-    if not plans:
+    exceptions = manifest.get('reviewed_exceptions', [])
+    if not plans and not exceptions:
         return {'status': 'not_applicable', 'assertions': [], 'runtime_verified': False}
     # validate_consumed_review already checked exact contract/baseline binding.
     import json
@@ -64,6 +65,7 @@ def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo
     paths = sorted({path for plan in plans for path in (plan['test_path'], plan['path'])})
     if patch_path.stat().st_size > 8 * 1024 * 1024:
         raise QualificationError('reviewed assertion patch exceeds 8 MiB inspection budget')
+    paths = sorted(set(paths) | {item['test_path'] for item in exceptions})
     results = []
     order_checks = {}
     with tempfile.TemporaryDirectory(prefix='cirrodata-assertion-check-') as temporary:
@@ -77,12 +79,23 @@ def check_reviewed_assertions(root: Path, manifest: dict, patch_path: Path, repo
                                  cwd=scratch, capture_output=True, text=True)
         if applied.returncode:
             raise QualificationError('reviewed test/golden patch cannot apply to exact baseline in scratch')
+        if exceptions:
+            from .scope_ddl import check_patch
+            for item in exceptions:
+                test = item['test_path']
+                _, before = tree_text(repo,baseline,test)
+                check_patch(item,before,(scratch/test).read_text())
+                results.append({'test_path':test,'status':'exact_ddl_error_and_control_match'})
         for plan in plans:
             source = (scratch / plan['test_path']).read_bytes().decode('utf-8')
             output = (scratch / plan['path']).read_bytes().decode('utf-8')
             pair = (plan['test_path'], plan['path'])
             if pair not in order_checks:
                 order_checks[pair] = check_golden_order(source, output)
+            parity = manifest.get('reviewed_parity')
+            if parity and parity['suite'] == plan['test_path']:
+                from .scope_parity import check_setup
+                check_setup(source,parity)
             query = literal_queries(source, max_queries=4096)
             matching = [item for item in query['queries'] if item['tag'] == plan['tag']]
             if (query['queries_truncated'] or len(matching) != 1 or not matching[0]['tag_unique_in_source']

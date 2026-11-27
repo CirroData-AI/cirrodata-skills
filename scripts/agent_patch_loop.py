@@ -554,7 +554,7 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
     spec_change = read_json(args.spec_change)
     spec_proposal = read_text(args.spec_proposal)
     manifest = read_json(args.patch_edit_manifest)
-    if manifest.get('semantic_review') or manifest.get('reviewed_assertions'):
+    if manifest.get('semantic_review') or manifest.get('reviewed_assertions') or manifest.get('reviewed_exceptions'):
         try:
             from scripts.patch_executor import validate_manifest
         except ImportError:
@@ -616,6 +616,7 @@ def build_loop_state(args: argparse.Namespace) -> Tuple[Dict[str, Any], Dict[str
         },
         "validation": {
             "reviewed_assertions": manifest.get('reviewed_assertions', []),
+            "reviewed_exceptions": manifest.get('reviewed_exceptions', []),
             "required_tests": files["required_tests"],
             "post_patch_command": args.post_patch_command,
             "case_card_command": args.case_card_command,

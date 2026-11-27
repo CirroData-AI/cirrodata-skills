@@ -667,6 +667,7 @@ cirrodata-patch-plan: prepare-run-dir
 		--repo-dir $(CIRRODATA_REPO) \
 		--base-ref $(BASE_REF) \
 		$(if $(TARGET_BRANCH),--target-branch $(TARGET_BRANCH),) \
+		$(if $(SCOPE_REVIEW),--scope-review "$(SCOPE_REVIEW)",) \
 		--patch-phase $(PATCH_PHASE) \
 		--changed-files-file $(CHANGED_FILES_OUTPUT) \
 		$(if $(wildcard $(PR_CHECK_REPORT)),--pr-check-report $(PR_CHECK_REPORT),) \
@@ -1202,6 +1203,12 @@ delivery-status: prepare-run-dir
 # Sequence:
 #   import issue evidence -> patch plan -> context pack -> spec change -> patch manifest.
 # It still does not edit source code. apply-patch-plan may remain blocked when gates are not satisfied.
+.PHONY: cirrodata-reviewed-patch-ready
+cirrodata-reviewed-patch-ready: check-repair-cycle-bootstrap
+	@test -n "$(SCOPE_REVIEW)" || { echo "SCOPE_REVIEW must point to the independent approval"; exit 2; }
+	$(PYTHON) -m cirrodata_skills.scope_publication --run "$(RUN_DIR)" --repo "$(CIRRODATA_REPO)" --approval "$(SCOPE_REVIEW)" --make "$(MAKE)" \
+		--outputs "$(PATCH_PLAN_JSON)" "$(PATCH_PLAN_MD)" "$(CONTEXT_PACK_DIR)" "$(SPEC_CHANGE_DIR)" "$(PATCH_APPLY_DIR)"
+
 cirrodata-patch-ready-flow: WORKFLOW_NAME = patch_ready
 cirrodata-patch-ready-flow: check-repair-cycle-bootstrap init-run
 	$(MAKE) import-issue-evidence

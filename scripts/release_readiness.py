@@ -21,7 +21,7 @@ except ImportError:
     from validate_team_trial import validate as validate_team_trial
 
 
-VERSION = "2026-11-25-v6-scoped-historical-attempt-exception"
+VERSION = "2026-11-27-v7-fragment-release-binding"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -52,7 +52,8 @@ def evaluate(
     archive_valid = not errors
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    patch = (root / "VERSION").read_text().strip() == "0.18.1"
+    product_version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    patch = product_version in {"0.18.1", "0.19.0", "0.19.1"}
     trial_snapshot = sha256(team_trial_plan) if patch and team_trial_plan.is_file() else None
     if patch and prospective is not None:
         errors.append("patch cannot select prospective acceptance")
@@ -65,7 +66,12 @@ def evaluate(
         errors.extend(trial_errors)
         if not patch:
             errors.extend(validate_binding(root, team_trial_plan))
-        investigation_quality = validate_quality(root, team_trial_plan)
+        if product_version == "0.19.1":
+            quality_assets = {"wheel": wheel, "manifest": manifest_path, "archive": archive_path,
+                              "checksums": checksums} if archive_valid else None
+            investigation_quality = validate_quality(root, team_trial_plan, fragment_assets=quality_assets)
+        else:
+            investigation_quality = validate_quality(root, team_trial_plan)
     else:
         from evaluation.prospective_readiness import validate
 
@@ -82,7 +88,6 @@ def evaluate(
     except (OSError, json.JSONDecodeError) as exc:
         manifest = {}
         errors.append(f"cannot read release manifest: {exc}")
-    product_version = (root / "VERSION").read_text(encoding="utf-8").strip()
     if manifest.get("product_version") != product_version:
         errors.append("release manifest product_version does not match VERSION")
     if manifest.get("source_dirty") is not False:
@@ -105,7 +110,7 @@ def evaluate(
                     errors.append(f"approval {approval['role']} does not bind the exception release artifacts")
         except (OSError, ValueError, TypeError, AttributeError, KeyError, yaml.YAMLError):
             errors.append('cannot verify approval bindings for the exception release artifacts')
-    if product_version == "0.18.1":
+    if patch:
         from cirrodata_skills.release_binding import binding_digest, candidate_binding, bundled_worktree_errors
         from scripts.validate_release_bundle import validate_manifest, validate_wheel
 
@@ -137,6 +142,8 @@ def evaluate(
             if plan.get("trial_wheel_sha256") != sha256(wheel):
                 patch_errors.append("trial wheel digest mismatch")
             valid_subject = not patch_errors and archive_valid and not [e for e in trial_errors if not e.endswith(" is not approved")]
+            if product_version == "0.19.1" and investigation_quality["status"] != "passed":
+                valid_subject = False
             for approval in plan["approvals"]:
                 if approval.get("status") == "approved" and (
                     approval.get("candidate_binding_sha256") != binding_digest(binding)

@@ -213,7 +213,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                          baseline, "--", *SOURCE_PATTERNS, missing_ok=True)
         return {item.decode("utf-8").removeprefix(baseline + ":") for item in raw.split(b"\0") if item}
 
-    from .callable_declarations import declaration_lookup_pattern, declaration_symbols
+    from .callable_declarations import declaration_lookup_pattern, declaration_symbols, executable_method_declarations
     callable_candidates = set()
     callable_terms = {}
     callable_probes = []
@@ -222,9 +222,19 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     primary_conversion = any(op['id'] == 'type_conversion' and op.get('retrieval_priority', 0) == 0
                              for op in features['operations'])
     callable_names = [] if primary_conversion else features['function_calls']
-    for term in callable_names[:max_terms - len(terms)]:
+    focus_terms = set(features['focus_terms'])
+    executable_annotations = (relation_index is not None and bool(focus_terms & {'fold', 'folds', 'folded', 'folding'})
+                              and bool(focus_terms & {'constant', 'literal'}))
+    probe_names = callable_names[:max_terms - len(terms)]
+    if executable_annotations and probe_names:
+        for operation in features['operations']:
+            if operation['statement_kinds'] == ['create'] and not operation['description_focus_match']:
+                operation['retrieval_priority'] = 1
+                operation['statement_role_hint'] = 'possible_setup_retained_not_excluded'
+    for term in probe_names:
         raw = git_output(repo, 'grep', '--no-textconv', '-l', '-z', '-I', '-i', '-E',
-                         '-e', declaration_lookup_pattern(term), baseline, '--', *SOURCE_PATTERNS, missing_ok=True)
+                         '-e', declaration_lookup_pattern(term, executable_annotations=executable_annotations),
+                         baseline, '--', *SOURCE_PATTERNS, missing_ok=True)
         paths = {item.decode('utf-8').removeprefix(baseline + ':') for item in raw.split(b'\0') if item}
         callable_probes.append({'term': term, 'matched_files': len(paths), 'truncated': len(paths) > 64})
         if len(paths) <= 64:
@@ -234,6 +244,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 callable_terms.setdefault(path, set()).add(term)
 
     relation_hits, relation_binding = [], None
+    execution_anchors = set()
     dependency_boundaries = None
     business = None
     native = None
@@ -264,6 +275,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                                                          features['function_calls'] + primary_calls(features) + terms + navigation_keys(problem) + business.type_keys,
                                                          qualified_type_paths=business.qualified_type_paths,
                                                          literal_includes=literal_includes)
+        if executable_annotations and sql:
+            execution_anchors = {(row['path'], row['symbol'], row.get('byte_offset')) for row in relation_hits
+                                 if row['kind'] == 'function_execution' and row['key'] in callable_names
+                                 and any(target['kind'] == 'function_fold' for target in row['targets'])}
         business_candidates.update(business.inheritance_candidates(relation_hits))
         conversion_candidates, conversion_navigation = conversion_entries(features, relation_hits,
             business.declarations_by_path, native.indexed_files, literal_includes)
@@ -395,6 +410,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
     golden_bytes = 0
     golden_deferred = []
     source_requests = []
+    folding_paths = {}
     expected_exception_clues = []
     helper_query_clues = []
     support_cache, support_reads = {}, []
@@ -648,13 +664,22 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
             actual_spellings = {word for word in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", text)
                                 if word.replace('_', '').lower() in call_keys}
             native_symbols = sorted(set(native_symbols) | actual_spellings)[:16]
+            executable_methods = []
             if path in callable_candidates:
                 declared_callable_symbols = declaration_symbols(text, sorted(callable_terms[path]))
-                native_symbols = sorted(set(native_symbols) | set(declared_callable_symbols))[:16]
+                if executable_annotations and path.endswith('.java') and not is_test(path):
+                    executable_methods = executable_method_declarations(text, callable_terms[path])
+                    declared_callable_symbols.extend(row['symbol'] for row in executable_methods)
+                exact_symbols = {row['symbol'] for row in executable_methods}
+                other_symbols = sorted((set(native_symbols) | set(declared_callable_symbols)) - exact_symbols)
+                native_symbols = (sorted(exact_symbols) + other_symbols)[:16]
             else:
                 declared_callable_symbols = []
             clues = source_clues(text, sorted(candidates[path] | set(native_symbols)),
                                  test=is_test(path), sql=path.endswith(".sql"))
+            executable_anchors = {(row['symbol'], row['line']) for row in executable_methods}
+            if executable_methods:
+                proposals[path]['annotated_callable_declarations'] = executable_methods
             if any(c['term'] in declared_callable_symbols and c['kind'] in ('function_definition', 'type_definition')
                    for c in clues):
                 business_priority_paths.add(path)
@@ -677,22 +702,39 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 from .relation_index import anchor_navigation
                 # Reuse the already charged bytes. Keep exact distinct index
                 # anchors instead of forcing every symbol into one file request.
+                requests = []
                 for request in anchor_navigation(relation_hits, [path], inspected=True):
                     offset = request['anchor_byte_offset']
                     if (request['blob_id'] != blob or offset >= len(content)
                             or content[:offset].count(b'\n') + 1 != request['anchor_line']):
                         continue
                     request['request']['fragments'][0]['length'] = min(4096, len(content) - offset)
-                    source_requests.append(request)
+                    if (path, request['anchor_symbol'], offset) in execution_anchors and text.encode() == content:
+                        from .native_branch_navigation import native_branch
+                        branch = native_branch(sql, request['anchor_symbol'], text, len(content[:offset].decode(errors='ignore')))
+                        if branch:
+                            fragment = request['request']['fragments'][0]
+                            fragment.update(offset=branch['offset'], length=min(fragment['length'],
+                                            len(content) - branch['offset']),
+                                            terms=list(dict.fromkeys([request['anchor_symbol'], branch['variable']])))
+                            request['native_branch'] = branch
+                    requests.append(request)
                 actionable = [clue for clue in clues if clue['kind'] in ('function_definition','type_definition','code_reference')
                               and clue['term'].isidentifier() and len(clue['term']) <= 80]
                 if actionable:
-                    anchor = max(actionable, key=lambda clue: clue_strength([clue]))
+                    annotated = [clue for clue in actionable if clue['kind'] == 'function_definition'
+                                 and (clue['term'], clue['line']) in executable_anchors]
+                    anchor = max(annotated or actionable, key=lambda clue: clue_strength([clue]))
+                    if annotated:
+                        folding_paths[path] = {row['name'] for row in executable_methods
+                                               if row['symbol'] == anchor['term'] and row['line'] == anchor['line']}
                     starts = [0] + [m.end() for m in re.finditer(b'\n',content)]
                     offset = starts[anchor['line']-1]
-                    source_requests.append({'path':path,'blob_id':blob,'anchor_line':anchor['line'],
+                    requests.insert(0 if annotated else len(requests),
+                        {'path':path,'blob_id':blob,'anchor_line':anchor['line'],
                         'request':{'fragments':[{'path':path,'offset':offset,
                             'length':min(8192,len(content)-offset),'terms':[anchor['term']]}]}})
+                source_requests.extend(requests)
             if proposals.get(path, {}).get('operation_id') == 'observed_switch_native_dependency':
                 declared = {clue['term'] for clue in clues
                             if clue['kind'] in ('function_definition', 'type_definition')}
@@ -855,12 +897,25 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
         deferred_tests, deferred_test_stats = deferred_test_requests(
             [p for p in inspection_deferred if is_test(p)], candidates, callable_names, tree_blob,
             budget=8 - deferred_type_stats['metadata_tree_lookups'] - deferred_operation_stats['metadata_tree_lookups'])
+        # Keep the verified declaration and the separately written execution
+        # anchor available before deferred test text matches.
+        preferred_paths = []
+        if folding_paths:
+            fold_path = next(iter(folding_paths))
+            preferred_paths.append(fold_path)
+            checked_requests = {(request['path'], request.get('anchor_symbol')) for request in source_requests}
+            peers = [hit['path'] for hit in relation_hits if hit['kind'] == 'function_execution'
+                     and hit['key'] in folding_paths[fold_path]
+                     and (hit['path'], hit['symbol']) in checked_requests
+                     and any(target['path'] == fold_path and target['kind'] == 'function_fold'
+                             for target in hit['targets'])]
+            preferred_paths.extend(peers[:1])
         hypothesis_schedule = schedule_hypotheses(files,
             navigation=deferred_navigation(relation_hits,inspection_deferred),source_requests=source_requests,
             written_dependencies=deferred_types,
             indexed_operations=deferred_operations,
             deferred_tests=deferred_tests,
-            relations=relation_hits)
+            relations=relation_hits, preferred_paths=preferred_paths)
     files = selected
     # Detect input/source drift during the read; no reports or original artifacts are written.
     verify_contract(workspace_value=str(workspace), run_id=run_id, repo_value=binding["path"],

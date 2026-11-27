@@ -821,6 +821,12 @@ def validation_plan_from_inputs(route_data: Dict[str, Any], selected_plan: Dict[
     return plan
 
 
+class UnmappedPlanningAttempt(ValueError):
+    def __init__(self, message: str, task_type: str):
+        super().__init__(message)
+        self.task_type = task_type
+
+
 def build_root_causes(
     task_type: str,
     modules: List[str],
@@ -838,11 +844,11 @@ def build_root_causes(
         shared = matching_semantic_rules(payload, task_type, modules, query_text, semantic_sql)
         semantic = [rule['id'] for rule in shared if not rule.get('match', {}).get('fallback')]
         code = 'BRANCH_MAPPING_PENDING' if semantic else 'BRANCH_SEMANTICS_UNMATCHED'
-        raise ValueError(
+        raise UnmappedPlanningAttempt(
             f"{code}: no authorized semantic mapping for branch {target_branch}; "
             f"shared semantic candidates={semantic}; exact baseline={source_commit or 'unspecified'}. "
             "Use read-only replay investigate and review this branch's mapping/source/test evidence; "
-            "do not inherit another branch's editable paths or expand scope."
+            "do not inherit another branch's editable paths or expand scope.", task_type
         )
     return [mapped]
 
@@ -1109,6 +1115,30 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
     query = args.query or ""
     task_type, classification_reasons = infer_task_type(query + "\n" + issue_text, diff_text, changed_files, test_exec)
     explicit_task_type = getattr(args, "task_type", None)
+    scope_review = getattr(args, "scope_review", None)
+    if scope_review:
+        try:
+            from cirrodata_skills import scope_resume
+        except ModuleNotFoundError:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from cirrodata_skills import scope_resume
+        root = Path(__file__).resolve().parents[1]
+        run, contract, proposal = scope_resume.approved(
+            root, scope_review, args.repo_dir
+        )
+        if proposal["origin"] == scope_resume.KIND:
+            from cirrodata_skills.scope_publication import require_writer
+
+            require_writer(run)
+        failure = read_json(str(run / "patch-planning-failure.json"))
+        original_type = failure.get("task_type")
+        if original_type:
+            if explicit_task_type and explicit_task_type != original_type:
+                raise ValueError(
+                    "task type differs from the original reviewed planning attempt"
+                )
+            task_type = original_type
+            classification_reasons = [f"reviewed original task_type={task_type}", *classification_reasons]
     if explicit_task_type:
         task_type = explicit_task_type
         classification_reasons = [f"explicit task_type={task_type}", *classification_reasons]
@@ -1130,16 +1160,37 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
     target_branch = normalize_target_branch(getattr(args, "target_branch", None) or args.base_ref)
     source_commit = (run_git(args.repo_dir, ["rev-parse", "--verify", f"{args.base_ref}^{{commit}}"])
                      .strip() if args.repo_dir and args.base_ref else None)
-    root_causes = build_root_causes(
-        task_type,
-        modules,
-        available,
-        missing,
-        query + "\n" + issue_text + "\n" + pr_desc_text,
-        target_branch,
-        source_commit,
-        (evidence_data.get('evidence', {}).get('minimal_reproduction_sql') or None),
-    )
+    try:
+        root_causes = build_root_causes(
+            task_type,
+            modules,
+            available,
+            missing,
+            query + "\n" + issue_text + "\n" + pr_desc_text,
+            target_branch,
+            source_commit,
+            (evidence_data.get("evidence", {}).get("minimal_reproduction_sql") or None),
+        )
+    except ValueError as exc:
+        if not scope_review or not str(exc).startswith(
+            ("BRANCH_MAPPING_PENDING:", "BRANCH_SEMANTICS_UNMATCHED:")
+        ):
+            raise
+        if (
+            str(exc) != failure["message"]
+            or query != contract["query"]
+            or args.patch_phase != "pre_patch"
+            or source_commit != proposal["baseline_commit"]
+            or Path(args.output_json).resolve() != run / "patch-plan.json"
+            or Path(args.evidence_file).resolve() != run / "evidence.yaml"
+        ):
+            raise ValueError(
+                "reviewed planning attempt differs from the frozen run, branch or evidence"
+            )
+        root_causes = [RootCauseHypothesis.from_rule(scope_resume.case_mapping(proposal))]
+    else:
+        if scope_review:
+            raise ValueError("case scope cannot replace an existing rule mapping")
     if args.repo_dir or target_branch != "branch-3.1" or any(
         cause.production_candidates or cause.test_candidates for cause in root_causes
     ):
@@ -1194,6 +1245,7 @@ def build_plan(args: argparse.Namespace) -> PatchPlan:
             "repo_dir": args.repo_dir or "",
             "base_ref": args.base_ref or "",
             "source_commit": source_commit or "",
+            **({"scope_review":str(Path(scope_review).resolve())} if scope_review else {}),
             "target_branch": target_branch,
         },
     )
@@ -1326,6 +1378,7 @@ def plan_to_artifact(plan: PatchPlan, args: argparse.Namespace, output_path: Pat
         producer_version=VERSION,
         output_path=output_path,
         parent_paths=[
+            getattr(args,"scope_review",None),
             args.route_report,
             args.route_report_json,
             args.pr_check_report,
@@ -1355,7 +1408,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--query", default="", help="Natural-language task, issue title/body, or PR intent.")
     parser.add_argument(
         "--task-type",
-        choices=("bugfix", "wrong_result_bugfix", "crash_or_memory_bugfix", "performance_regression"),
+        choices=("bugfix", "wrong_result_bugfix", "crash_or_memory_bugfix", "performance_regression", "feature_development", "general_change"),
         default=None,
         help="Explicit frozen task classification; otherwise infer it from issue text.",
     )
@@ -1382,6 +1435,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--output-json", default=DEFAULT_OUTPUT_JSON, help="Output JSON patch plan path.")
     parser.add_argument("--output-md", default=DEFAULT_OUTPUT_MD, help="Output markdown patch plan path.")
     parser.add_argument("--format", choices=["both", "json", "markdown"], default="both", help="Which outputs to generate.")
+    parser.add_argument("--scope-review", help="Independent approval for this exact unmapped attempt")
     parser.add_argument("--force-investigation-only", action="store_true", help="Always mark permission as investigation_only.")
     parser.add_argument("--block-on-failed-selected-tests", action="store_true", help="Block patching when selected test execution is failing.")
     parser.add_argument("--patch-phase", choices=["pre_patch", "post_patch"], default="pre_patch", help="Gate phase. pre_patch allows patch instructions before changed files exist; post_patch requires changed/test evidence.")
@@ -1397,13 +1451,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         plan = build_plan(args)
     except Exception as exc:
-        output = Path(args.output_json).expanduser().resolve().with_name("patch-planning-failure.json")
+        output = Path(args.output_json).expanduser().resolve().with_name("reviewed-planning-failure.json" if getattr(args,"scope_review",None) else "patch-planning-failure.json")
         message = str(exc)
         match = re.search(r"\b(BRANCH_[A-Z_]+):", message)
         failure = attach_artifact_metadata(
             {"status": "blocked", "code": match.group(1) if match else "PLANNING_FAILED",
              "message": message,
-             "action": "Review the bound task classification, exact baseline and declared mappings; do not expand scope or retry unchanged inputs implicitly.",
+             **({"task_type":exc.task_type} if isinstance(exc,UnmappedPlanningAttempt) else {}),
+             "action": "Review the bound task classification, exact baseline and declared mappings. Use cirrodata-skills replay scope-intake --workspace WS --run-id RUN --investigation REPORT for read-only evidence intake; this grants no edit permissions.",
              "repository": str(args.repo_dir or ""), "base_ref": str(args.base_ref or "")},
             schema_version="cirrodata.planning-failure/v1", artifact_type="planning_failure",
             producer_name="patch_planner.py", producer_version=VERSION, output_path=output,

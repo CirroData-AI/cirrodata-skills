@@ -9,6 +9,12 @@ def _selection_evidence(proposal, problem):
     fragment = proposal['fragment_request']['fragments'][0]
     stem = PurePosixPath(fragment['path']).stem
     terms = fragment['terms']
+    if proposal.get('selection_basis') == 'source_checked_sql_callable':
+        return -1, {
+            'basis': 'source_checked_sql_callable', 'terms': terms,
+            'reason': 'The inspected source contains the SQL callable declaration or its execution counterpart. '
+                      'Compare responsibilities and look for counterevidence.',
+        }
     direct = set(problem.get('direct_terms', ()))
     anchors = sorted({term for term in terms if term.lower() in direct})
     if anchors:

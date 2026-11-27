@@ -265,6 +265,90 @@ class IssueIntakeTest(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertIn("hash or size drifted", err)
 
+    def test_frozen_issue_draft_uses_attachment_bytes_independent_of_basename(self):
+        from cirrodata_skills.bound_issue_source import (
+            frozen_input_matches,
+            declared_task_type,
+        )
+        from cirrodata_skills.repair_cycle_bootstrap import sha256_file
+
+        self.configure()
+        base = subprocess.check_output(
+            ["git", "-C", self.repo, "rev-parse", "HEAD"], text=True
+        ).strip()
+        source = {
+            "schema_version": "cirrodata.localization-input/v1",
+            "source_policy": {
+                "labels_available": False,
+                "historical_patch_available": False,
+            },
+            "task_type": "wrong_result_bugfix",
+            "issue_ref": "apache/doris#42",
+            "description": "Numeric column mismatch",
+            "reproduction": {"sql": "SELECT 1", "actual": "0", "expected": "1"},
+        }
+        path = Path(self.temp.name) / "issue.yaml"
+        path.write_text(json.dumps(source))
+        digest = sha256_file(path)
+        code, _, err = invoke(
+            "issue",
+            "draft",
+            "--workspace",
+            str(self.workspace),
+            "--run-id",
+            self.run_id,
+            "--issue-ref",
+            source["issue_ref"],
+            "--description",
+            source["description"],
+            "--problem-type",
+            "wrong_result",
+            "--validation-purpose",
+            "historical_replay",
+            "--evidence-kind",
+            "baseline_commit",
+            "--doris-version",
+            base,
+            "--reproduction",
+            "SELECT 1",
+            "--actual",
+            "0",
+            "--expected",
+            "1",
+            "--attachment",
+            str(path),
+            "--bind",
+        )
+        self.assertEqual(0, code, err)
+        contract = json.loads(
+            (
+                self.workspace / "runs" / self.run_id / "repair-cycle-input.json"
+            ).read_bytes()
+        )
+        attachment = Path(contract["evidence"][1]["path"])
+        self.assertEqual("attachment-01-issue.yaml", attachment.name)
+        self.assertTrue(
+            frozen_input_matches(self.workspace.resolve(), contract, digest)
+        )
+        self.assertEqual(
+            "wrong_result_bugfix",
+            declared_task_type(self.workspace.resolve(), contract),
+        )
+        for rows in (
+            list(reversed(contract["evidence"])),
+            contract["evidence"] * 2,
+            [contract["evidence"][0], {**contract["evidence"][1], "size": 0}],
+        ):
+            self.assertFalse(
+                frozen_input_matches(
+                    self.workspace.resolve(), {**contract, "evidence": rows}, digest
+                )
+            )
+        attachment.write_text(json.dumps({**source, "description": "Changed input"}))
+        self.assertFalse(
+            frozen_input_matches(self.workspace.resolve(), contract, digest)
+        )
+
     def test_attachment_preflight_does_not_leave_partial_draft(self) -> None:
         self.configure()
         valid = Path(self.temp.name) / "repro.sql"

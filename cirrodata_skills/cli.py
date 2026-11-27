@@ -118,6 +118,29 @@ def command_make(args: argparse.Namespace) -> int:
     make_args = list(args.make_args)
     run_id = next((value.split("=", 1)[1] for value in make_args if value.startswith("RUN_ID=")), "")
     if run_id and (runs_root / run_id / "repair-cycle-input.json").is_file():
+        if {
+            "cirrodata-patch-ready-flow",
+            "cirrodata-patch-plan",
+            "cirrodata-reviewed-patch-ready",
+        }.intersection(make_args):
+            from .bound_issue_source import declared_task_type
+
+            contract = json.loads(
+                (runs_root / run_id / "repair-cycle-input.json").read_bytes()
+            )
+            original_type = declared_task_type(workspace.resolve(), contract)
+            if original_type:
+                supplied = [
+                    arg.partition("=")[2]
+                    for arg in make_args
+                    if arg.startswith("TASK_TYPE=")
+                ]
+                if supplied and supplied != [original_type]:
+                    raise CliError(
+                        "TASK_TYPE differs from the original versioned issue input"
+                    )
+                if not supplied:
+                    make_args.append("TASK_TYPE="+original_type)
         make_args.extend([
             "REQUIRE_REPAIR_BOOTSTRAP=1",
             f"CIRRODATA_WORKSPACE={workspace.expanduser().resolve()}",
@@ -704,7 +727,40 @@ def command_replay_review(args: argparse.Namespace) -> int:
     from .localization_review import prepare_review, approve_review
     require_caller_workspace(args.workspace)
     try:
-        if args.replay_command == 'review-prepare':
+        if args.replay_command.startswith('scope-'):
+            from . import scope_proposal as scope
+            common = (control_plane_root(), Path(args.workspace), args.run_id)
+            if args.replay_command == 'scope-intake':
+                result = scope.intake(*common, Path(args.investigation), args.selection, args.source_sha256, preview=args.preview)
+            elif args.replay_command == 'scope-prepare':
+                if args.intake_token:
+                    from . import scope_resume
+
+                    result = scope_resume.prepare(
+                        *common,
+                        args.intake_token,
+                        Path(args.investigation),
+                        Path(args.selection),
+                        preview=args.preview,
+                    )
+                else:
+                    scope.require(
+                        not args.preview, "--preview needs a sealed --intake-token"
+                    )
+                    result = scope.prepare(*common, Path(args.investigation), Path(args.selection))
+            elif args.replay_command == 'scope-check':
+                proposal = scope.verify(*common, args.approval_token)
+                result = {'status':'evidence_checked','allowed_files':[]}
+                if proposal.get("origin"):
+                    result.update(
+                        origin=proposal["origin"],
+                        reviewed_evidence=proposal["bindings"],
+                        counterevidence=proposal["selection"]["counterevidence"],
+                        execution_authorized=False,
+                    )
+            else:
+                result = {'approved_review':str(scope.approve(*common, args.approval_token, args.reviewer,args.resolution)), 'execution_authorized':False}
+        elif args.replay_command == 'review-prepare':
             result = prepare_review(control_plane_root(), Path(args.workspace), args.run_id,
                                     Path(args.investigation), Path(args.selection))
         else:
@@ -876,16 +932,31 @@ def build_parser() -> argparse.ArgumentParser:
     action_state.add_argument('--source-sha256', help='Explicit SHA-256; required together with --source-report')
     action_state.add_argument('--summary-only', action='store_true', help='Show bound read facts, caller interpretations, gaps and explicit next requests')
     action_state.set_defaults(handler=command_replay_action_status)
-    for name in ('review-prepare', 'review-approve'):
-        review = replay_commands.add_parser(name, help='Review declared candidates or narrow an existing Manifest; never apply source edits')
+    for name in ('review-prepare', 'review-approve', 'scope-intake', 'scope-prepare', 'scope-check', 'scope-approve'):
+        review = replay_commands.add_parser(name, help=('Propose or independently check and approve newly discovered run-bound scope' if name.startswith('scope-') else 'Review declared candidates or narrow an existing Manifest'))
         add_environment_argument(review, '--workspace', 'CIRRODATA_WORKSPACE')
         add_environment_argument(review, '--run-id', 'RUN_ID')
-        if name == 'review-prepare':
+        if name == "scope-approve":
+            review.add_argument(
+                "--resolution",
+                help="Run-bound independent decision for an unmapped planning attempt",
+            )
+        if name == "scope-prepare":
+            review.add_argument(
+                "--intake-token",
+                help="Submit a sealed intake from an unmapped native planning attempt",
+            )
+        if name in ('scope-intake','scope-prepare'):
+            review.add_argument('--preview', action='store_true', help='Check selection without writing a receipt')
+        if name == 'scope-intake':
+            review.add_argument('--source-sha256', help='Verify an archived first-round report at an absolute path')
+        if name in ('review-prepare','scope-prepare','scope-intake'):
             review.add_argument('--investigation', required=True)
-            review.add_argument('--selection', required=True, help='Caller-owned source/test citations and semantic review')
+            review.add_argument('--selection', required=name != 'scope-intake', help='Caller-owned source/test citations and semantic review')
         else:
             review.add_argument('--approval-token', required=True)
-            review.add_argument('--reviewer', required=True)
+            if name != 'scope-check':
+                review.add_argument('--reviewer', required=True)
         review.set_defaults(handler=command_replay_review)
     for name, handler in (("status", command_replay_status), ("explain", command_replay_explain), ("diagnose", command_replay_diagnose),
                           ("investigate", command_replay_investigate),

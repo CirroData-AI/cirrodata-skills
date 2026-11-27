@@ -9,6 +9,7 @@
 | 准备问题描述、实际结果、预期结果和复现材料 | [问题描述模板](issue-description-template.md) |
 | 将工单绑定到工作区和源码版本，查看当前阶段 | [工单操作指南](operator-guide.md) |
 | 选取源码片段，或恢复已有只读调查 | [只读调查与恢复](../skills/doris-repair-cycle/references/read-only-investigation.md) |
+| 为调查中新发现的生产文件提议修改范围 | [范围提案与独立审查](v0.19.0-scope-review.md) |
 | 判断候选补丁能否进入验证和本地交付 | [补丁质量与交付契约](candidate-quality-and-delivery-contract.md) |
 | 确认某个 Doris 分支、运行环境或 Agent 档位验证到哪一步 | [兼容矩阵](compatibility-matrix.md) · [已验证案例](../examples/case-catalog.yaml) |
 
@@ -17,6 +18,7 @@
 | 我想核对什么 | 对应记录 |
 | --- | --- |
 | 已发布版本、各版说明和下载地址 | [发布目录](releases/README.md) |
+| v0.19.0 稳定版的安装、回退与实际 Doris 回归 | [发布说明](v0.19.0-release-notes.md) · [正式验收](v0.19.0-release-acceptance.md) |
 | v0.18.0 的安装、回退、实际评分与已知缺件 | [发布说明](v0.18.0-release-notes.md) · [正式验收](v0.18.0-release-acceptance.md) |
 | v0.18.1 稳定版的安装、工单交接、回退和签回 | [发布说明](v0.18.1-release-notes.md) · [正式验收](v0.18.1-release-acceptance.md) |
 | 查某次开发决策、回放、失败记录或审查 | [按版本查工程记录](archive/README.md) |
