@@ -11,11 +11,19 @@ from evaluation.investigation_arms import BoundReader
 
 class ScopeReleaseQualityTest(unittest.TestCase):
     def test_missing_current_evidence_blocks_normal_gate(self):
-        root = Path(__file__).resolve().parents[1]
-        result = validate_quality(root, root / "release/team-trial-plan.yaml")
-        self.assertEqual("blocked", result["status"])
-        self.assertEqual("0.19.0-reviewed-scope/v1", result["profile"])
-        self.assertIn("scope_quality", result["errors"][0])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            version = root / "VERSION"
+            plan = root / "team-trial-plan.json"
+            plan.write_text(json.dumps({"product_version": "0.19.0", "scope_quality_policy": "0.19.0-reviewed-scope/v1"}))
+            version.write_text("0.19.0\n")
+            result = validate_quality(root, plan)
+            self.assertEqual("blocked", result["status"])
+            self.assertEqual("0.19.0-reviewed-scope/v1", result["profile"])
+            self.assertIn("scope_quality", result["errors"][0])
+            version.write_text("0.19.1\n")
+            self.assertEqual({"status": "blocked", "errors": ["no release quality policy for 0.19.1"]},
+                             validate_quality(root, plan))
 
     def test_binding_accepts_identical_deterministic_stdout_rejects_relabel(self):
         with tempfile.TemporaryDirectory() as temp:

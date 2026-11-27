@@ -18,6 +18,8 @@ SQL_BRANCH_TOKENS = re.compile(SQL_TOKENS.pattern + r'|(?P<quoted_name>`(?:``|[^
 COMPARISON = re.compile(rf'(?m)^[ \t]*if\s*\(\s*(?P<left>0|{IDENT})\s*'
                         rf'(?P<op><=|>=|<|>)\s*(?P<right>0|{IDENT})\s*\)\s*\{{')
 OPERATORS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge}
+# This is Doris's execution-interface slot, shared by all registered executors.
+EXECUTION_CALLBACK = 'execute_impl'
 SIGNED_FORMAL = re.compile(
     rf'\s*(?:const\s+)?(?:int|signed(?:\s+int)?|short(?:\s+int)?|long(?:\s+long)?(?:\s+int)?'
     rf'|(?:std::)?int(?:8|16|32|64)_t)\s+(?P<name>{IDENT})\s*'
@@ -145,6 +147,60 @@ def _test_guard(method, guards, variable, value):
     return (taken[0], True) if len(taken) == 1 else None
 
 
+def _direct_members(code, opening, closing, pattern):
+    for match in pattern.finditer(code, opening, closing):
+        prefix = code[opening:match.start()]
+        if prefix.count('{') == prefix.count('}'):
+            yield match
+
+
+def _callback(code, owner, closing):
+    name = re.escape(EXECUTION_CALLBACK)
+    declarations = list(_direct_members(code, owner.end(), closing, re.compile(rf'\b{name}\s*\(')))
+    if len(declarations) != 1:
+        return None
+    before = declarations[0].start()
+    access = list(_direct_members(code, owner.end(), before,
+                                  re.compile(r'(?m)^[ \t]*(public|private|protected)\s*:')))
+    default_public = bool(re.search(rf'\bstruct\s+{owner["owner"]}\b', owner.group()))
+    if not (access[-1][1] == 'public' if access else default_public):
+        return None
+    return next((m for m in _direct_members(code, owner.end(), closing, CPP_METHOD)
+                 if m['name'] == EXECUTION_CALLBACK and m.start('name') == before), None)
+
+
+def _direct_dispatch_matches(code, owner_name, arity, index):
+    """Existing owner-qualified calls must agree with the written callback and slot."""
+    owner = re.escape(owner_name)
+    calls = list(re.finditer(rf'\b{owner}\s*(?:::\s*|(?:\(\s*\)|\{{\s*\}})\s*\.\s*)'
+                             rf'(?P<member>{IDENT})\s*\(', code))
+    if not calls:
+        return True
+    if len(calls) != 1 or calls[0]['member'] != EXECUTION_CALLBACK:
+        return False
+    call = calls[0]
+    arguments = re.match(r'([^();{}]{0,512})\)', code[call.end():])
+    if arguments is None:
+        return False
+    actual = [p.strip() for p in arguments[1].split(',')]
+    if len(actual) != arity or not all(re.fullmatch(IDENT, p) for p in actual):
+        return False
+    wrappers = []
+    for match in CPP_METHOD.finditer(code, 0, call.start()):
+        end = body_at(code, match.end() - 1)
+        if end is not None and call.end() + arguments.end() < end:
+            wrappers.append(match)
+    if len(wrappers) != 1:
+        return False
+    header = wrappers[0].group().partition('(')[2].rpartition(')')[0]
+    formals = header.split(',')
+    if len(formals) != arity or not all(SIMPLE_FORMAL.fullmatch(p) for p in formals):
+        return False
+    formal = SIGNED_FORMAL.fullmatch(formals[index])
+    names = [re.search(rf'{IDENT}$', p.strip()).group() for p in formals]
+    return bool(formal and actual == names and _read_formal(code[wrappers[0].end():call.start()], formal))
+
+
 def native_branch(sql, name, text, registration_offset):
     """Return an exact lexical anchor in already-read bytes, or the caller's normal fallback."""
     selected = signed_argument(sql, name)
@@ -161,31 +217,29 @@ def native_branch(sql, name, text, registration_offset):
         if close is not None and registration_offset < close:
             prefix = code[owner.end():registration_offset]
             if prefix.count('{') == prefix.count('}'):
-                owners.append((owner.end(), close))
+                owners.append((owner, close))
     if len(owners) != 1:
         return None
-    opening, closing = owners[0]
+    owner, closing = owners[0]
     index, value, arity = selected
-    methods = []
-    for match in CPP_METHOD.finditer(code, opening, closing):
-        signature, _, header = match.group().partition('(')
-        parameters = header.rpartition(')')[0]
-        formals = parameters.split(',')
-        slots = re.findall(rf'\bconst\s+ColumnNumbers\s*&\s*({IDENT})\s*(?=,|$)', parameters)
-        direct = 'static' in signature.split() and len(formals) == arity
-        if len(slots) != 1 and not direct:
-            continue
-        prefix = code[opening:match.start()]
-        end = body_at(code, match.end() - 1)
-        if prefix.count('{') == prefix.count('}') and end is not None and end < closing:
-            formal = (SIGNED_FORMAL.fullmatch(formals[index])
-                      if direct and all(SIMPLE_FORMAL.fullmatch(item) for item in formals) else None)
-            methods.append((match.end(), end, slots, formal))
-    if len(methods) != 1:
+    callback = _callback(code, owner, closing)
+    if callback is None:
         return None
-    start, end, slots, formal = methods[0]
+    header = callback.group().partition('(')[2]
+    parameters, _, suffix = header.rpartition(')')
+    slots = re.findall(rf'\bconst\s+ColumnNumbers\s*&\s*({IDENT})\s*(?=,|$)', parameters)
+    start, end = callback.end(), body_at(code, callback.end() - 1)
+    if end is None or end >= closing:
+        return None
     method = code[start:end]
-    binding = _read_argument(method, slots[0], index) if len(slots) == 1 else _read_formal(method, formal)
+    if len(slots) == 1 and re.search(r'\boverride\b', suffix):
+        binding = _read_argument(method, slots[0], index)
+    else:
+        formals = parameters.split(',')
+        if (len(formals) != arity or not all(SIMPLE_FORMAL.fullmatch(item) for item in formals)
+                or not _direct_dispatch_matches(code, owner['owner'], arity, index)):
+            return None
+        binding = _read_formal(method, SIGNED_FORMAL.fullmatch(formals[index]))
     if binding is None:
         return None
     variable, assigned_at, scope_end = binding

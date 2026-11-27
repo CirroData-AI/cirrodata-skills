@@ -5,10 +5,10 @@ from cirrodata_skills.native_branch_navigation import native_branch, signed_argu
 
 
 SOURCE = '''// Résumé: byte and character addresses differ here.
-class BoundaryProbe {
+class BoundaryProbe : public IFunction {
 public:
     static constexpr auto name = "cut_window";
-    int invoke_rows(Frame& frame, const ColumnNumbers& picks) {
+    int execute_impl(Frame& frame, const ColumnNumbers& picks) override {
         ColumnPtr selected;
         std::tie(selected, repeated) = unpack_if_const(frame.get_by_position(picks[1]).column);
         const auto* modes = assert_cast<const ColumnInt16*>(selected.get());
@@ -25,6 +25,16 @@ public:
 };
 '''
 SQL = "SELECT cut_window('x, y', -2), cut_window(input, -2) FROM sample;"
+DIRECT = '''class Window {
+public:
+    static constexpr auto name = "cut_window";
+    static Text execute_impl(const Text& buffer, int stride) {
+        if (stride > 0) { return buffer.head(); }
+        if (stride < 0) { return buffer.tail(); }
+        return buffer;
+    }
+};
+'''
 
 
 class NativeBranchNavigationTest(unittest.TestCase):
@@ -66,23 +76,42 @@ class NativeBranchNavigationTest(unittest.TestCase):
                 self.assertIsNone(self.find(source))
 
     def test_direct_signed_parameter_selects_the_independent_matching_guard(self):
-        source = '''class Window {
-    static constexpr auto name = "cut_window";
-    static Text invoke(const Text& buffer, int stride) {
-        if (stride > 0) { return buffer.head(); }
-        if (stride < 0) { return buffer.tail(); }
-        return buffer;
-    }
-};'''
-        chosen = self.find(source)
-        self.assertEqual(('stride', 'stride < 0', 5),
+        chosen = self.find(DIRECT)
+        self.assertEqual(('stride', 'stride < 0', 6),
                          tuple(chosen[key] for key in ('variable', 'guard', 'line')))
-        self.assertIsNone(self.find(source, SQL.replace('-2', '2')))
-        self.assertIsNone(self.find(source.replace('int stride', 'unsigned stride')))
-        self.assertIsNone(self.find(source.replace('if (stride > 0)', 'stride++;\n        if (stride > 0)')))
-        self.assertIsNone(self.find(source.replace('    static Text invoke(',
-                          '    static Text overload(const Text& b, unsigned n) { return b; }\n'
-                          '    static Text invoke(')))
+        self.assertEqual('stride > 0', self.find(DIRECT, SQL.replace('-2', '+2'))['guard'])
+        self.assertIsNone(self.find(DIRECT, SQL.replace('-2', '2')))
+        self.assertIsNone(self.find(DIRECT.replace('int stride', 'unsigned stride')))
+        self.assertIsNone(self.find(DIRECT.replace('if (stride > 0)', 'stride++;\n        if (stride > 0)')))
+
+    def test_same_shape_helper_has_no_execution_binding(self):
+        source = DIRECT.replace('    static Text execute_impl(',
+            '    Text execute_impl(const Text& b, int position) const { return b; }\n'
+            'private:\n    static Text preview(const Text& buffer, int stride) {\n'
+            '        return preview_body(buffer, stride);\n    }\n    static Text preview_body(')
+        written_dispatch = '''
+Text render_row(const Text& b, int layout) {
+    return Window().execute_impl(b, layout);
+}
+'''
+        self.assertIsNone(self.find(source + written_dispatch))
+
+    def test_dispatch_agrees_with_role_and_argument_or_falls_back(self):
+        wrapper = '''
+Text render_row(const Text& b, int layout) {
+    return Window::execute_impl(b, layout);
+}
+'''
+        self.assertEqual('stride < 0', self.find(DIRECT + wrapper)['guard'])
+        for source in (DIRECT + wrapper.replace('(b, layout)', '(b, -layout)'),
+                       DIRECT + wrapper.replace('(b, layout)', '(normalize(b), layout)'),
+                       DIRECT + wrapper.replace('::execute_impl', '::other_callback'),
+                       DIRECT + wrapper + wrapper.replace('render_row', 'alternative'),
+                       DIRECT.replace('    static Text execute_impl(',
+                           '    static Text execute_impl(const Text& b, unsigned n);\n'
+                           '    static Text execute_impl(')):
+            with self.subTest(source=source):
+                self.assertIsNone(self.find(source))
 
     def test_first_pass_keeps_pair_and_normal_fallback_without_more_reads(self):
         from tests.test_business_navigation import BusinessNavigationTest
