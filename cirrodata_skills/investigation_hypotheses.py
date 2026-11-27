@@ -88,7 +88,8 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
                         written_dependencies: list[dict] | None = None,
                         indexed_operations: list[dict] | None = None,
                         deferred_tests: list[dict] | None = None,
-                        relations: list[dict] | None = None) -> dict:
+                        relations: list[dict] | None = None,
+                        preferred_paths: list[str] | None = None) -> dict:
     if type(limit) is not int or not 1 <= limit <= 8:
         raise ValueError('hypothesis budget must be 1..8')
     groups = {}
@@ -115,6 +116,11 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
         group = item['path'].rpartition('/')[0] or '.'
         groups.setdefault(group, [])
         requests.setdefault(item['path'], []).append(item)
+    preferred = {path: index for index, path in enumerate(preferred_paths or []) if path in requests}
+    for path in reversed(preferred):
+        group = path.rpartition('/')[0] or '.'
+        if group in groups:
+            groups = {group: groups[group], **groups}
     from .investigation_relations import comparison_links
     relation_review = comparison_links(relations or [])
     hypotheses, proposals, secondary = [], [], []
@@ -149,8 +155,11 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
         hypotheses.append(hypothesis)
         written = [r for r in deferred if r.get('written_dependency') or r.get('indexed_operation') or r.get('deferred_test')]
         candidates = written or [request for item in members for request in requests.get(item['path'], [])] or deferred
-        if candidates and len(hypotheses) <= limit:
-            candidate = next((c for c in candidates if any(_relation_side(c, edge) for edge in links)), candidates[0])
+        member_paths = {item['path'] for item in members}
+        preferred_request = next((requests[path][0] for path in preferred if path in member_paths), None)
+        if (candidates or preferred_request) and len(hypotheses) <= limit:
+            candidate = preferred_request or next((c for c in candidates
+                if any(_relation_side(c, edge) for edge in links)), candidates[0])
             primary = _question(hypothesis, candidate, members, links)
             proposals.append(primary)
             if written:
@@ -169,7 +178,10 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
     # Explicit dependencies discovered in a read body get their own bounded
     # target checks instead of disappearing behind directory-only questions.
     def priority(question):
-        return {'inspect_written_dependency_target': 0, 'inspect_deferred_operation_declaration': 1}.get(question.get('question_kind'), 2)
+        if question['path'] in preferred:
+            return (0, preferred[question['path']])
+        kind_priority = {'inspect_written_dependency_target': 0, 'inspect_deferred_operation_declaration': 1}
+        return (1, kind_priority.get(question.get('question_kind'), 2))
     candidates.sort(key=priority)
     proposals = candidates[:8]
     return {'strategy': 'evidence_and_navigation/v2' if navigation or source_requests else 'evidence_package_order/v1',

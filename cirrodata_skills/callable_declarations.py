@@ -4,18 +4,50 @@ import re
 from .source_clues import TOKENS
 
 
+EXEC_FUNCTION = r'@([A-Za-z_][A-Za-z0-9_]*\.)*ExecFunction'
+EXECUTABLE_METHOD = re.compile(
+    rf'(?m)^[ \t]*(?P<annotation>{EXEC_FUNCTION})[ \t]*\(\s*name\s*=\s*'
+    r'"(?P<name>[A-Za-z][A-Za-z0-9_]{0,79})"\s*\)'
+)
+METHOD_AFTER_ANNOTATION = re.compile(
+    r'\s*(?:public\s+static|static\s+public)\s+(?:final\s+)?'
+    r'[\w.$<>?,\[\] \t]+\s+(?P<symbol>[A-Za-z_][A-Za-z0-9_]*)\s*'
+    r'\([^;{}]{0,400}\)\s*(?:throws\s+[\w.$, \t]+)?\s*\{'
+)
+
+
 def declaration_pattern(name):
     literal = '"' + re.escape(name) + '"'
     return (r'\b(constexpr|const)\b[^;{}]{0,160}=[ \t]*' + literal
             + r'|\breturn[ \t]+' + literal + r'|@\w+\([ \t]*' + literal)
 
 
-def declaration_lookup_pattern(name):
+def declaration_lookup_pattern(name, *, executable_annotations=False):
     """Portable Git POSIX ERE; macOS Git does not implement Python's \\b."""
     literal = '"' + re.escape(name) + '"'
-    return (r'(^|[^A-Za-z0-9_])(constexpr|const)[^A-Za-z0-9_][^;{}]{0,160}=[[:blank:]]*' + literal
+    pattern = (r'(^|[^A-Za-z0-9_])(constexpr|const)[^A-Za-z0-9_][^;{}]{0,160}=[[:blank:]]*' + literal
             + r'|(^|[^A-Za-z0-9_])return[[:blank:]]+' + literal
             + r'|@[A-Za-z0-9_]+\([[:blank:]]*' + literal)
+    if executable_annotations:
+        pattern += (rf'|^[[:blank:]]*{EXEC_FUNCTION}[[:blank:]]*\('
+                    rf'[[:blank:]]*name[[:blank:]]*=[[:blank:]]*{literal}[[:blank:]]*\)')
+    return pattern
+
+
+def executable_method_declarations(text, names):
+    """Bind a written SQL name to the immediately following Java method declaration."""
+    names = {name.lower() for name in names}
+    code = TOKENS.sub(lambda match: re.sub(r'[^\n]', ' ', match.group()), text)
+    methods = []
+    for annotation in EXECUTABLE_METHOD.finditer(text):
+        name = annotation['name'].lower()
+        if name not in names or code[annotation.start('annotation')] != '@':
+            continue
+        method = METHOD_AFTER_ANNOTATION.match(code, annotation.end(), annotation.end() + 1024)
+        if method:
+            methods.append({'name': name, 'symbol': method['symbol'],
+                            'line': text.count('\n', 0, method.start('symbol')) + 1})
+    return methods[:16]
 
 
 def declaration_symbols(text, names):
