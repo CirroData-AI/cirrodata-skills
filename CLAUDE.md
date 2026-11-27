@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 0.18.1 stable release
+## 0.19.0 stable release
 
-The current stable release is `v0.18.1@a32e86048ec3960f00012f718d46979e229fd0d6`. Use the released wheel for installation and task handoff. The previous stable release is 0.18.0. Its localization scores and the missing historical pair for #66024 remain historical references. [Release notes](docs/v0.18.1-release-notes.md) · [Release acceptance](docs/v0.18.1-release-acceptance.md)
+The current stable release is `v0.19.0@de58c8f997d63121fa9c5d52d1f58bc6d7bd9d0f`. Follow the scope review guide when a work order needs files or assertions outside its initial Manifest. A scope approval applies to that work order. Applying a Doris patch requires separate Executor approval. The previous stable release is 0.18.1. [Scope review](docs/v0.19.0-scope-review.md) · [Release notes](docs/v0.19.0-release-notes.md) · [Release acceptance](docs/v0.19.0-release-acceptance.md)
 
 ## What this repository is
 
@@ -186,7 +186,7 @@ rules are easy to break accidentally when editing a `SKILL.md`:
 
 ### Two independent version namespaces
 
-- `VERSION` (currently `0.18.1`) is the **only** source of product SemVer. `setup.py` reads it;
+- `VERSION` (currently `0.19.0`) is the **only** source of product SemVer. `setup.py` reads it;
   `cirrodata_skills/__init__.py` reads it, falling back to installed package metadata.
 - Each `scripts/*.py` carries its own date-based producer contract version
   (`VERSION = "2026-09-07-v1.12-schema-change-ddl-routing"`), recorded in `scripts/VERSIONS.md`. These

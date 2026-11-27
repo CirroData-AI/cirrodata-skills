@@ -7,6 +7,14 @@
 回顾 v0.18.0 时，可先读[最初的定位设计](../v0.18.0-global-localization-design.md)、[中期工程复盘](v0.18.0/v0.18.0-engineering-audit-2026-11-13.md)和[最终发布验收](../v0.18.0-release-acceptance.md)。三份记录分别回答为什么改、开发中遇到了什么、最终验证到了哪一步。
 
 <details>
+<summary>v0.19.0 · 2 篇</summary>
+
+- [发布范围](../v0.19.0-scope-freeze.md)
+- [正式验收与制品签回](../v0.19.0-release-acceptance.md)
+
+</details>
+
+<details>
 <summary>v0.18.1 · 2 篇</summary>
 
 - [发布范围](../v0.18.1-scope-freeze.md)

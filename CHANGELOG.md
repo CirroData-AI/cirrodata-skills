@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 - 2026-11-27
+
+- Let operators propose a work order's edit scope from inspected sources, counterevidence and specific regression assertions. Independently approved proposals feed the native Manifest and existing candidate and Executor checks.
+- Support read-only intake when the exact baseline lacks a branch mapping, and reuse the completed Manifest after verifying the same approved inputs on retry.
+- Validate three proposal families and two actual Doris regressions, FE #68716 and BE #68715. The fixed first-pass replay was 8/9. The exact candidate passed six CI jobs, four installed-wheel trials and both release-role approvals. [Release notes](docs/v0.19.0-release-notes.md) · [Acceptance](docs/v0.19.0-release-acceptance.md)
+
 ## 0.18.1 - 2026-11-26
 
 - Preflight all skill destinations and recover interrupted updates on retry.

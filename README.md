@@ -5,7 +5,7 @@
 
 CirroData Skills 帮助 CirroData / Apache Doris 内核开发者处理工单。给 Agent 一份核实过的问题描述和对应版本的源码，它可以查找相关实现和测试、生成候选补丁，并记录每一步使用的证据。
 
-当前稳定版本为 **0.18.1**，2026-11-26 发布。本版支持中断后的 Skill 安装恢复，接手工单时可核验已有首轮报告。团队下载、安装或回退请使用[稳定版发布说明](docs/v0.18.1-release-notes.md)。
+当前稳定版本为 **0.19.0**，2026-11-27 发布。只读调查发现新的修改职责后，可在原工单提交范围提案，经独立审查后进入修复流程。团队下载、安装或回退请使用[稳定版发布说明](docs/v0.19.0-release-notes.md)。
 
 第一次使用可从[快速开始](#快速开始)进入。接手已有工单见[恢复任务](#恢复任务)，评估分支适用性见[已验证范围](#已验证范围)。历史版本见[版本目录](docs/releases/README.md)。
 
@@ -20,10 +20,10 @@ python3 -m venv .venv-cirrodata
 . .venv-cirrodata/bin/activate
 ```
 
-从 [v0.18.1 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.18.1) 下载 wheel 并核对校验值。安装与回退步骤见[发布说明](docs/v0.18.1-release-notes.md)。
+从正式 Release 下载 wheel 并核对校验值。[v0.19.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.19.0) · [安装与回退](docs/v0.19.0-release-notes.md)
 
 ```bash
-python3 -m pip install ./cirrodata_skills-0.18.1-py3-none-any.whl
+python3 -m pip install ./cirrodata_skills-0.19.0-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -101,6 +101,7 @@ cirrodata-skills tasks resume --workspace "$CIRRODATA_WORKSPACE" --run-id issue-
 | 阶段 | 产物及进入下一步的条件 |
 | --- | --- |
 | 定位与规划 | 从绑定证据、源码和索引生成 Patch Plan、Context Pack 和 Manifest。Manifest 列出候选可改的文件及必须执行的测试。 |
+| 范围提案 | 调查发现确有修改职责的新文件时，可在原工单提出范围。独立审批后，原生入口将获审文件和断言写入该工单的 Manifest。[范围审查](docs/v0.19.0-scope-review.md) |
 | 生成候选 | Agent 在本次运行目录写入补丁和修改说明。符合条件的执行前质量问题限修订一次。 |
 | 应用与验证 | 操作者审核并授权 Patch Executor 后，才可把补丁应用到 Doris 工作树。定向测试通过但缺少修复前后对照时，状态为 `contractually_verified`。 |
 | 本地交付 | 同一回归测试在修复前失败、修复后通过，且验证证据与此次补丁和运行环境匹配，才可确认 `issue_verified`。本地提交需另行审批，推送和上游 PR 也各需授权。 |
@@ -113,6 +114,7 @@ cirrodata-skills tasks resume --workspace "$CIRRODATA_WORKSPACE" --run-id issue-
 | --- | --- |
 | Doris 分支 | `branch-3.1` 有真实案例及六域定位回归。4.0.8、4.1.4.1 的结论限于记录中的提交、平台与场景。Doris `main` 尚无兼容资格。[兼容矩阵](docs/compatibility-matrix.md) |
 | 运行环境 | Linux CI 覆盖 Python 3.10–3.14、打包与安装检查。macOS 有本地 Doris 回放记录。具体运行环境和案例见[案例目录](examples/case-catalog.yaml)。 |
+| v0.19.0 范围审查与实际回归 | 三类已知工单的提案通过独立审核。FE #68716 与 BE #68715 在准确基线取得修前失败、修后通过，并达到 `issue_verified`。固定九例首轮完整命中 8/9。[正式验收](docs/v0.19.0-release-acceptance.md) |
 | v0.18.0 定位效果 | 冻结的 20 例中有 12 例可独立配对评分。固定原九例首轮完整命中 8/9。存储／恢复和权限／事务各仅 1 例可评分。#66024 缺少历史配对证据，该例定位质量仍未验证。[正式验收](docs/v0.18.0-release-acceptance.md) |
 
 ## 本仓库开发
