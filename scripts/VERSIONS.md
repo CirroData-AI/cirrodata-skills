@@ -35,7 +35,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | Stable |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | Stable |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | Stable |
-| `release_readiness.py` | `2026-11-25-v6-scoped-historical-attempt-exception` | Stable |
+| `release_readiness.py` | `2026-11-27-v7-fragment-release-binding` | Stable |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | Stable |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | Stable |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | Stable |
@@ -50,7 +50,7 @@ This is the canonical release-gated inventory of every `scripts/*.py` file that 
 | `validate_release_state.py` | `2026-10-21-v2-current-document-inventory` | Stable |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | Stable |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | Stable |
-| `validate_team_trial.py` | `2026-10-21-v2-exact-roles-and-scenarios` | Stable |
+| `validate_team_trial.py` | `2026-11-27-v3-fragment-trial-binding` | Stable |
 | `workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | Stable |
 
 ## Supported regression commands

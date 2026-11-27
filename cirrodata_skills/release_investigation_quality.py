@@ -116,8 +116,11 @@ def replay_formal_quality(base, proof, quality):
         raise ValueError('formal quality report differs from replay of independent case and paired evidence')
 
 
-def validate_quality(root: Path, plan_path: Path):
+def validate_quality(root: Path, plan_path: Path, *, fragment_assets=None):
     version = (root/'VERSION').read_text().strip()
+    if version == '0.19.1':
+        from evaluation.fragment_release_quality import verify
+        return verify(root, plan_path, fragment_assets)
     if version == '0.19.0':
         from .scope_quality import verify_quality
         return verify_quality(root, plan_path)

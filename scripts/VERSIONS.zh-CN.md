@@ -35,7 +35,7 @@
 | `patch_verifier.py` | `2026-10-06-v3.5-regression-command-binding` | 稳定 |
 | `pr_check.py` | `2026-07-15-v3.2-artifact-lineage` | 稳定 |
 | `release_archive.py` | `2026-09-11-v3-derived-release-evidence` | 稳定 |
-| `release_readiness.py` | `2026-11-25-v6-scoped-historical-attempt-exception` | 稳定 |
+| `release_readiness.py` | `2026-11-27-v7-fragment-release-binding` | 稳定 |
 | `route_request.py` | `2026-06-30-v1-knowledge-map-router` | 稳定 |
 | `run_manifest.py` | `2026-07-15-v1-run-manifest-lineage` | 稳定 |
 | `run_selected_tests.py` | `2026-09-16-v3.1-regression-lifecycle-evidence` | 稳定 |
@@ -50,7 +50,7 @@
 | `validate_release_state.py` | `2026-10-21-v2-current-document-inventory` | 稳定 |
 | `validate_script_versions.py` | `2026-09-09-v1-complete-script-inventory` | 稳定 |
 | `validate_skill_product.py` | `2026-09-10-v3.1-progressive-disclosure-contract` | 稳定 |
-| `validate_team_trial.py` | `2026-10-21-v2-exact-roles-and-scenarios` | 稳定 |
+| `validate_team_trial.py` | `2026-11-27-v3-fragment-trial-binding` | 稳定 |
 | `workflow_smoke_test.py` | `2026-07-15-v1.2-run-lineage-validation` | 稳定 |
 
 ## 支持的回归命令

@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 
 
-VERSION = "2026-10-21-v2-exact-roles-and-scenarios"
+VERSION = "2026-11-27-v3-fragment-trial-binding"
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_SCENARIOS = {
     "fresh_install_and_skill_discovery",
@@ -185,10 +185,10 @@ def validate(plan_path: Path, version_file: Path, *, require_passed: bool) -> tu
     archive_errors, archive_verified = validate_evidence_archive(
         plan_path,
         plan.get("evidence_archive"),
-        required_evidence, strict=expected_version in {"0.18.1", "0.19.0"}, scenarios=scenario_map.values(),
+        required_evidence, strict=expected_version in {"0.18.1", "0.19.0", "0.19.1"}, scenarios=scenario_map.values(),
         binding=plan.get("candidate_binding"), wheel=plan.get("trial_wheel_sha256"), version=expected_version,
     )
-    if expected_version in {"0.18.1", "0.19.0"} and require_passed and not archive_verified:
+    if expected_version in {"0.18.1", "0.19.0", "0.19.1"} and require_passed and not archive_verified:
         errors.append("verified patch trial evidence archive required")
     errors.extend(archive_errors)
     allowed_statuses = {"pending", "passed", "failed"}
