@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -367,6 +368,157 @@ def exercise(root, work, installed=False):
     )
     assert hashlib.sha256(failure.read_bytes()).hexdigest() == failure_sha
     assert not cmd("unchanged", ["git", "-C", src, "status", "--porcelain"])
+    from cirrodata_skills.qualification import QualificationError
+    from cirrodata_skills.scope_proposal import check_consumed
+    from scripts.patch_executor import PatchExecutorError
+
+    manifest_path = run / "patch-apply/patch-edit-manifest.json"
+    approval = run / "scope-review/approved.json"
+    execution = run / "patch-execution/patch-execution-report.json"
+    candidate = run / "candidate/candidate.patch"
+    native = run / "run-manifest.json"
+    modified = {
+        prod: "int decimal_shift(int n) { return n < 0 ? n + 1 : n; }\n",
+        suite: 'suite("value") {\n qt_shift "select decimal_shift(-2)"\n qt_basic "select 1"\n}\n',
+        gold: "-- !shift --\n-1\n\n-- !basic --\n1\n\n",
+    }
+
+    @contextmanager
+    def substituted(path, raw):
+        saved = path.read_bytes()
+        try:
+            path.write_bytes(raw)
+            yield
+        finally:
+            path.write_bytes(saved)
+
+    with_original = {path: (src / path).read_bytes() for path in modified}
+    try:
+        for path, contents in modified.items():
+            write(src / path, contents)
+        write(
+            candidate,
+            cmd("candidate-diff", ["git", "-C", src, "diff", "--", *modified]),
+        )
+    finally:
+        for path, raw in with_original.items():
+            (src / path).write_bytes(raw)
+    file(
+        "candidate/patch-proposal-input.json",
+        {
+            "decision": "propose_patch",
+            "root_cause": "The decimal helper returns the input without the required adjustment.",
+            "evidence_refs": [prod, suite, "first.json"],
+            "source_policy": {
+                "historical_fix_used": False,
+                "prior_run_candidate_used": False,
+            },
+            "semantic_change": {
+                "before": "No adjustment",
+                "after": "Adjust negative inputs",
+                "invariants": ["Non-negative inputs keep their existing value."],
+            },
+            "semantic_items": [
+                {
+                    "id": "adjust",
+                    "kind": "behavior",
+                    "description": "Adjust negative inputs",
+                }
+            ],
+            "modifications": [
+                {
+                    "path": path,
+                    "intent": "Implement or verify the negative input behavior",
+                    "semantic_refs": ["adjust"],
+                }
+                for path in modified
+            ],
+            "expected_tests": [suite],
+            "test_coverage": [
+                {
+                    "semantic_ref": "adjust",
+                    "tests": [suite],
+                    "rationale": "The negative input produces the independently specified result.",
+                }
+            ],
+        },
+    )
+    assert check_consumed(root, m, approval)
+    assert "review_executor" in cmd(
+        "candidate-finalize", make("candidate-cycle-finalize")
+    )
+    patch_option = "PATCH_INPUT=" + str(candidate)
+    cmd("executor-preflight", make("patch-executor-preflight") + [patch_option])
+    preflight = json.loads(execution.read_bytes())
+    executor_token = preflight["approval"]["expected_token"]
+    assert preflight["status"] == "ready"
+    (work / "executor-preflight-report.json").write_bytes(execution.read_bytes())
+    cmd(
+        "executor-apply",
+        make("patch-executor-apply")
+        + [patch_option, "PATCH_EXECUTOR_APPROVAL_TOKEN=" + executor_token],
+    )
+    actual = json.loads(execution.read_bytes())
+    assert actual["status"] == "applied"
+    verified = check_consumed(root, m, approval, execution_report=execution)
+    assert [row["tag"] for row in verified] == ["shift"]
+
+    controls = {}
+
+    def reject(label, expected):
+        try:
+            check_consumed(root, m, approval, execution_report=execution)
+        except (QualificationError, PatchExecutorError) as exc:
+            assert expected in str(exc), str(exc)
+            controls[label] = str(exc)
+        else:
+            raise AssertionError(label + " was accepted")
+
+    with substituted(candidate, candidate.read_bytes() + b"\n"):
+        reject("four_artifact_replaced", "Executor input digests")
+    parent = Path(m["inputs"]["evidence"])
+    with substituted(parent, parent.read_bytes() + b"\n"):
+        reject("native_parent_replaced", "sha256 mismatch")
+    foreign_path = src / "unapproved.txt"
+    foreign_path.write_text("a change outside the applied patch\n")
+    try:
+        reject("unauthorized_worktree_change", "authorized post-apply state")
+    finally:
+        foreign_path.unlink()
+    foreign = json.loads(execution.read_bytes())
+    foreign["artifact_metadata"]["run_id"] = "different-run"
+    with substituted(execution, json.dumps(foreign).encode()):
+        reject("foreign_execution_receipt", "same-run applied native Executor")
+    wrong_checkpoint = json.loads(native.read_bytes())
+    wrong_checkpoint["repo_checkpoints"][0]["repo"]["path"] = str(work / "foreign-tree")
+    changed_native = json.dumps(wrong_checkpoint).encode()
+    anchored = {
+        **actual,
+        "manifest": {
+            **actual["manifest"],
+            "current_sha256": hashlib.sha256(changed_native).hexdigest(),
+        },
+    }
+    with (
+        substituted(native, changed_native),
+        substituted(execution, json.dumps(anchored).encode()),
+    ):
+        reject("foreign_checkpoint", "pre-apply checkpoint")
+    assert check_consumed(root, m, approval, execution_report=execution) == verified
+    (work / "post-apply-controls.json").write_text(
+        json.dumps(
+            {
+                "status": "passed",
+                "assertions": verified,
+                "rejections": controls,
+                "pre_state": actual["repository"]["state_sha256"],
+                "post_state": actual["repository"]["post_state_sha256"],
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+
     return {
         "passed": True,
         "evidence": str(work),
@@ -396,4 +548,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.output.exists():
         parser.error("--output must be a new directory")
+    sys.path.insert(0, str(args.root.resolve()))
     print(json.dumps(exercise(args.root, args.output, args.installed)))

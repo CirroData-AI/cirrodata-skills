@@ -70,7 +70,7 @@ def prepare(root, workspace, run_id, token, report_path, selection, *, preview=F
     }
 
 
-def facts(root, run, contract, p):
+def facts(root, run, contract, p, *, producer_state=None):
     token = p["intake_token"]
     scope.require(re.fullmatch("[a-f0-9]{64}", token), "invalid intake token")
     intake_path = inside(run, run / "scope-review" / ("intake-" + token + ".json"))
@@ -97,6 +97,7 @@ def facts(root, run, contract, p):
     md = failure["artifact_metadata"]
     manifest_path = inside(run, run / "run-manifest.json")
     native = document(manifest_path)
+    state = native["repo"] if producer_state is None else producer_state
     evidence_path = inside(run, run / "evidence.yaml")
     evidence = document(evidence_path)
     parents = md["parent_artifacts"]
@@ -112,7 +113,7 @@ def facts(root, run, contract, p):
         and md["run_manifest"] == str(manifest_path)
         and native["repo"]["base_sha"] == repo["base_sha"]
         and native["repo"]["path"] == repo["path"]
-        and md["repo_state_sha256"] == native["repo"]["state_sha256"]
+        and md["repo_state_sha256"] == state["state_sha256"]
         and len(parents) == 1
         and parents[0]["exists"] is True
         and parents[0]["path"] == str(evidence_path)
@@ -207,19 +208,19 @@ def reviewer_decision(p, reviewer, decision):
     )
 
 
-def approved(root, path, repo, post_execution=False):
+def approved(root, path, repo, *, producer_state=None):
     path = Path(path).resolve()
     receipt = document(path)
     binding = receipt["payload"]
     ws, run_id = Path(binding["workspace"]), binding["run_id"]
-    run, contract = scope.scope_contract(ws, run_id, post_execution)
+    run, contract = scope.scope_contract(ws, run_id, producer_state is not None)
     scope.require(
         path == inside(run, run / "scope-review/approved.json")
         and Path(repo).resolve() == Path(contract["repository"]["path"]).resolve(),
         "wrong review path or repository",
     )
     proposal = scope.verify(
-        root, ws, run_id, receipt["token"], post_execution=post_execution
+        root, ws, run_id, receipt["token"], producer_state=producer_state
     )
     scope.require(
         proposal.get("origin") in (KIND, LEGACY_KIND)
@@ -252,8 +253,8 @@ def case_mapping(proposal):
     }
 
 
-def check_native(root, run, contract, proposal, manifest, approval):
-    refs = scope.parent_bindings(run, contract, manifest)
+def check_native(root, run, contract, proposal, manifest, approval, *, producer_state=None):
+    refs = scope.parent_bindings(run, contract, manifest, producer_state=producer_state)
     receipt_path = str(approval.resolve())
     plan = document(Path(manifest["inputs"]["patch_plan"]))
     scope.require(

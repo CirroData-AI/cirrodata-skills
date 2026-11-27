@@ -137,14 +137,18 @@ def is_forbidden(path: str, forbidden: Iterable[str]) -> bool:
 
 
 def validate_manifest(manifest: Dict[str, Any]) -> Dict[str, Any]:
-    errors: List[str] = []
     try:
         if str(Path(__file__).resolve().parents[1]) not in sys.path:
             sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from cirrodata_skills.localization_review import validate_consumed_review
         validate_consumed_review(Path(__file__).resolve().parents[1], manifest)
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
-        errors.append('invalid consumed semantic review: ' + str(exc))
+        raise PatchExecutorError("invalid consumed semantic review: " + str(exc)) from exc
+    return manifest_scope(manifest)
+
+
+def manifest_scope(manifest: Dict[str, Any]) -> Dict[str, Any]:
+    errors: List[str] = []
     if manifest.get("schema_version") not in MANIFEST_SCHEMA_VERSIONS:
         errors.append(f"schema_version must be one of {sorted(MANIFEST_SCHEMA_VERSIONS)}")
     if manifest.get("mode") != "patch_manifest":

@@ -360,6 +360,7 @@ def runtime(root, run, contract, report_path, expected_manifest, reader, row):
         and all(replay[k] == result[k] for k in replay if k != "inputs"),
         "strict verifier cold replay differs",
     )
+    return inputs["execution_report"]
 
 
 CONTROL_TESTS = {
@@ -513,6 +514,23 @@ def verify_quality(root, plan_path):
                 report["run_id"] == run.name and report["baseline_commit"] == base,
                 "seat launch differs from contract",
             )
+            execution = None
+            if number in RUNS:
+                path = inside(
+                    run, run / "patch-verification/patch-verification-report.json"
+                )
+                check(
+                    sha256_file(path) == row["strict_report_sha256"],
+                    "strict report digest differs",
+                )
+                check(
+                    datetime.fromisoformat(
+                        document(path)["artifact_metadata"]["generated_at"]
+                    )
+                    >= launch_end,
+                    "historical strict verification predates current launch",
+                )
+                execution = runtime(root, run, contract, path, manifest_path, reader, row)
             if number in PROPOSALS:
                 manifest = document(manifest_path)
                 path = inside(run, run / "scope-review/approved.json")
@@ -522,7 +540,7 @@ def verify_quality(root, plan_path):
                     and receipt["reviewer"] == row["reviewer"],
                     "seat approval binding differs",
                 )
-                scope.check_consumed(root, manifest, path, post_execution=True)
+                scope.check_consumed(root, manifest, path, execution_report=execution)
                 proposal = document(run / "scope-review/proposal.json")
                 check(
                     report == document(Path(proposal["investigation"]))
@@ -539,22 +557,6 @@ def verify_quality(root, plan_path):
                         zero_control(proposal["bindings"].get("parity")),
                         "independently reviewed DOUBLE literal/column parity and a zero control required",
                     )
-            if number in RUNS:
-                path = inside(
-                    run, run / "patch-verification/patch-verification-report.json"
-                )
-                check(
-                    sha256_file(path) == row["strict_report_sha256"],
-                    "strict report digest differs",
-                )
-                check(
-                    datetime.fromisoformat(
-                        document(path)["artifact_metadata"]["generated_at"]
-                    )
-                    >= launch_end,
-                    "historical strict verification predates current launch",
-                )
-                runtime(root, run, contract, path, manifest_path, reader, row)
         hits = nine(
             reader,
             proof["nine_case_regression"],

@@ -67,14 +67,14 @@ def investigation(root, run, contract, report_path):
     return report
 
 
-def parent_bindings(run, contract, source, approved_path=None):
+def parent_bindings(run, contract, source, approved_path=None, *, producer_state=None):
     # Check the claims made at production time, before deriving any new digest.
     md = source["artifact_metadata"]
     path = inside(run, Path(md.get("run_manifest") or "."))
     require(path == run / "run-manifest.json", "original run manifest missing")
     record = document(path)
     base = contract["repository"]
-    state = record["repo"]
+    state = record["repo"] if producer_state is None else producer_state
     require(
         md.get("artifact_type") == "patch_edit_manifest"
         and md.get("producer", {}).get("name") == "apply_patch_plan.py"
@@ -109,17 +109,27 @@ def parent_bindings(run, contract, source, approved_path=None):
             and row.get("run_id", run.name) == run.name,
             "original Manifest parent missing or changed: " + path.name,
         )
+    if producer_state is not None:
+        for key in PARENTS:
+            metadata = document(paths[key])["artifact_metadata"]
+            require(
+                metadata["run_id"] == run.name
+                and metadata["run_manifest"] == str(run / "run-manifest.json")
+                and metadata["repo_state_sha256"] == state["state_sha256"]
+                and metadata["lineage_status"] == "bound",
+                "original Manifest parent belongs to another producer state: " + key,
+            )
     return {k: receipts[str(p)]["sha256"] for k, p in paths.items()}
 
 
-def derive(root, run, contract, source, report_path, selection):
+def derive(root, run, contract, source, report_path, selection, *, producer_state=None):
     repo, base = (
         Path(contract["repository"]["path"]),
         contract["repository"]["base_sha"],
     )
     report_path = inside(run, Path(report_path))
     report = investigation(root, run, contract, report_path)
-    refs = parent_bindings(run, contract, source)
+    refs = parent_bindings(run, contract, source, producer_state=producer_state)
     blockers = set(source["blocked_reasons"])
     require(
         (source["mode"] == "patch_manifest" and not blockers)
@@ -412,8 +422,8 @@ def scope_contract(workspace, run_id, post_execution):
     return run, contract
 
 
-def verify(root, workspace, run_id, token, *, post_execution=False):
-    run, contract = scope_contract(workspace, run_id, post_execution)
+def verify(root, workspace, run_id, token, *, producer_state=None):
+    run, contract = scope_contract(workspace, run_id, producer_state is not None)
     proposal = document(inside(run, run / "scope-review/proposal.json"))
     require(
         proposal["format"] == FORMAT
@@ -429,7 +439,7 @@ def verify(root, workspace, run_id, token, *, post_execution=False):
         from . import scope_resume
 
         require(proposal["origin"] in (scope_resume.KIND, scope_resume.LEGACY_KIND), "unknown proposal origin")
-        bound = scope_resume.facts(root, run, contract, proposal)
+        bound = scope_resume.facts(root, run, contract, proposal, producer_state=producer_state)
     else:
         bound = derive(
             root,
@@ -438,6 +448,7 @@ def verify(root, workspace, run_id, token, *, post_execution=False):
             proposal["original"],
             proposal["investigation"],
             proposal["selection"],
+            producer_state=producer_state,
         )
     require(bound == proposal["bindings"], "proposal evidence drift")
     return proposal
@@ -483,11 +494,11 @@ def approve(root, workspace, run_id, token, reviewer, resolution=None):
     return seal(run, "approved.json", receipt)
 
 
-def materialize(root, manifest, path, repo, *, post_execution=False):
+def materialize(root, manifest, path, repo, *, producer_state=None):
     receipt = document(path)
     binding = receipt["payload"]
     workspace, run_id = Path(binding["workspace"]), binding["run_id"]
-    run, contract = scope_contract(workspace, run_id, post_execution)
+    run, contract = scope_contract(workspace, run_id, producer_state is not None)
     require(
         path.resolve() == inside(run, run / "scope-review/approved.json")
         and repo
@@ -495,7 +506,7 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
         "wrong receipt or repository",
     )
     proposal = verify(
-        root, workspace, run_id, receipt["token"], post_execution=post_execution
+        root, workspace, run_id, receipt["token"], producer_state=producer_state
     )
     require(
         receipt["format"] == FORMAT
@@ -509,9 +520,11 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
     if proposal.get("origin"):
         from . import scope_resume
 
-        scope_resume.approved(root, path, repo, post_execution)
+        scope_resume.approved(root, path, repo, producer_state=producer_state)
         original = document(inside(run, run / "scope-review/native-source.json"))
-        scope_resume.check_native(root, run, contract, proposal, original, path)
+        scope_resume.check_native(
+            root, run, contract, proposal, original, path, producer_state=producer_state
+        )
     else:
         original=proposal["original"]
     candidate = dict(manifest)
@@ -618,29 +631,34 @@ def materialize(root, manifest, path, repo, *, post_execution=False):
     }
 
 
-def check_consumed(root, manifest, path, *, post_execution=False):
+def check_consumed(root, manifest, path, *, execution_report=None):
     return _check_native_consumption(
-        root, manifest, path, post_execution=post_execution
+        root, manifest, path, execution_report=execution_report
     )
 
 
-def _check_native_consumption(root, manifest, path, *, post_execution=False, publishing=False):
+def _check_native_consumption(root, manifest, path, *, execution_report=None, publishing=False):
     binding = document(path)["payload"]
     workspace, run_id = Path(binding["workspace"]), binding["run_id"]
-    run, contract = scope_contract(workspace, run_id, post_execution)
+    run, contract = scope_contract(workspace, run_id, execution_report is not None)
     proposal = document(inside(run, run / "scope-review/proposal.json"))
     from . import scope_publication, scope_resume
 
+    producer_state = None
+    if execution_report is not None:
+        from .scope_execution import pre_apply_state
+
+        producer_state = pre_apply_state(run, contract, manifest, execution_report)
     if proposal.get("origin") == scope_resume.KIND and not publishing:
         scope_publication.require_published(run, manifest, path)
     original = (document(inside(run,run/"scope-review/native-source.json")) if proposal.get("origin") else proposal["original"])
-    parent_bindings(run, contract, manifest, path)
+    parent_bindings(run, contract, manifest, path, producer_state=producer_state)
     expected = materialize(
         root,
         original,
         path,
         Path(contract["repository"]["path"]),
-        post_execution=post_execution,
+        producer_state=producer_state,
     )
     metadata = manifest.get("artifact_metadata", {})
     require(
