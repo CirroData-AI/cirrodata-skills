@@ -244,6 +244,7 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                 callable_terms.setdefault(path, set()).add(term)
 
     relation_hits, relation_binding = [], None
+    execution_anchors = set()
     dependency_boundaries = None
     business = None
     native = None
@@ -274,6 +275,10 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                                                          features['function_calls'] + primary_calls(features) + terms + navigation_keys(problem) + business.type_keys,
                                                          qualified_type_paths=business.qualified_type_paths,
                                                          literal_includes=literal_includes)
+        if executable_annotations and sql:
+            execution_anchors = {(row['path'], row['symbol'], row.get('byte_offset')) for row in relation_hits
+                                 if row['kind'] == 'function_execution' and row['key'] in callable_names
+                                 and any(target['kind'] == 'function_fold' for target in row['targets'])}
         business_candidates.update(business.inheritance_candidates(relation_hits))
         conversion_candidates, conversion_navigation = conversion_entries(features, relation_hits,
             business.declarations_by_path, native.indexed_files, literal_includes)
@@ -704,6 +709,15 @@ def investigate_run(workspace: Path, run_id: str, *, max_files: int = 11, max_te
                             or content[:offset].count(b'\n') + 1 != request['anchor_line']):
                         continue
                     request['request']['fragments'][0]['length'] = min(4096, len(content) - offset)
+                    if (path, request['anchor_symbol'], offset) in execution_anchors and text.encode() == content:
+                        from .native_branch_navigation import native_branch
+                        branch = native_branch(sql, request['anchor_symbol'], text, len(content[:offset].decode(errors='ignore')))
+                        if branch:
+                            fragment = request['request']['fragments'][0]
+                            fragment.update(offset=branch['offset'], length=min(fragment['length'],
+                                            len(content) - branch['offset']),
+                                            terms=list(dict.fromkeys([request['anchor_symbol'], branch['variable']])))
+                            request['native_branch'] = branch
                     requests.append(request)
                 actionable = [clue for clue in clues if clue['kind'] in ('function_definition','type_definition','code_reference')
                               and clue['term'].isidentifier() and len(clue['term']) <= 80]

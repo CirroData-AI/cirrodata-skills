@@ -80,6 +80,13 @@ def _question(hypothesis, candidate, members, links, *, preferred_source=False):
         proposal['expected_observations'] = duty_checks(related['kind'])
     if preferred_source:
         proposal['selection_basis'] = 'source_checked_sql_callable'
+    if branch := candidate.get('native_branch'):
+        proposal['native_branch'] = branch
+        proposal['purpose'] = (
+            f"Inspect the written {branch['arm']} branch for argument {branch['argument_index'] + 1} "
+            f"({branch['literal']}) at guard {branch['guard']} on line {branch['guard_line']}. "
+            'Check how the branch handles the reported input and compare the FE method.'
+        )
     proposal['id'] = hashlib.sha256(json.dumps(proposal, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return proposal
 
