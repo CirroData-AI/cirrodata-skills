@@ -18,6 +18,12 @@ SQL_BRANCH_TOKENS = re.compile(SQL_TOKENS.pattern + r'|(?P<quoted_name>`(?:``|[^
 COMPARISON = re.compile(rf'(?m)^[ \t]*if\s*\(\s*(?P<left>0|{IDENT})\s*'
                         rf'(?P<op><=|>=|<|>)\s*(?P<right>0|{IDENT})\s*\)\s*\{{')
 OPERATORS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge}
+SIGNED_FORMAL = re.compile(
+    rf'\s*(?:const\s+)?(?:int|signed(?:\s+int)?|short(?:\s+int)?|long(?:\s+long)?(?:\s+int)?'
+    rf'|(?:std::)?int(?:8|16|32|64)_t)\s+(?P<name>{IDENT})\s*'
+)
+SIMPLE_FORMAL = re.compile(rf'\s*{IDENT}(?:::{IDENT})*(?:[ \t]+{IDENT}(?:::{IDENT})*)*'
+                           rf'[\s*&]+{IDENT}\s*')
 
 
 def signed_argument(sql, name):
@@ -55,7 +61,7 @@ def signed_argument(sql, name):
         if all(SIGNED.fullmatch(value) for value in values):
             numbers = {int(re.sub(r'\s+', '', value)) for value in values}
             if len(numbers) == 1 and abs(next(iter(numbers))) <= 127:
-                signed.append((index, numbers.pop()))
+                signed.append((index, numbers.pop(), len(arguments[0])))
     return signed[0] if len(signed) == 1 else None
 
 
@@ -66,6 +72,12 @@ def _scope_end(code, offset):
             return body_at(code, cursor) or offset
         depth += (code[cursor] == '}') - (code[cursor] == '{')
     return len(code)
+
+
+def _writes(method, aliases):
+    return re.findall(rf'(?<![\w.>])(?:\+\+|--)\s*(?:{aliases})\b|\b(?:{aliases})\s*'
+                      r'(?:[+\-*/%&|^]=|<<=|>>=|=(?!=)|\+\+|--)|'
+                      rf'\bstd::tie\s*\(\s*(?:{aliases})\s*,', method)
 
 
 def _read_argument(method, parameter, index):
@@ -90,12 +102,9 @@ def _read_argument(method, parameter, index):
         return None
     scalar, _, scalar_offset, _ = scalars[0]
     aliases = '|'.join(map(re.escape, (source, column, scalar)))
-    writes = re.findall(rf'(?<![\w.>])(?:\+\+|--)\s*(?:{aliases})\b|\b(?:{aliases})\s*'
-                        r'(?:[+\-*/%&|^]=|<<=|>>=|=(?!=)|\+\+|--)|'
-                        rf'\bstd::tie\s*\(\s*(?:{aliases})\s*,', method)
     declarations = list(re.finditer(
         rf'(?m)^[ \t]*(?:const\s+)?{IDENT}[ \t]*[*&]?[ \t]+({aliases})\s*(?=[=;{{])', method))
-    if len(writes) != 3 or len(declarations) != 3 or {m[1] for m in declarations} != {source, column, scalar}:
+    if len(_writes(method, aliases)) != 3 or len(declarations) != 3 or {m[1] for m in declarations} != {source, column, scalar}:
         return None
     local_start = {m[1]: m.start() for m in declarations}
     if not (local_start[source] <= source_offset <= local_start[column] == column_offset
@@ -106,6 +115,34 @@ def _read_argument(method, parameter, index):
     if scalar_offset >= _scope_end(method, column_offset):
         return None
     return scalar, scalar_offset, _scope_end(method, scalar_offset)
+
+
+def _read_formal(method, formal):
+    """Require the written value parameter to have no competing local binding."""
+    if formal is None:
+        return None
+    name = formal['name']
+    if (_writes(method, name)
+            or re.search(rf'\b{IDENT}[ \t]+{name}\s*[;{{=,)]|(?<!&)\&\s*{name}\b', method)):
+        return None
+    return name, 0, len(method)
+
+
+def _test_guard(method, guards, variable, value):
+    def matches(guard):
+        left, right = (value, 0) if guard['left'] == variable else (0, value)
+        return OPERATORS[guard['op']](left, right)
+
+    if len(guards) == 1:
+        return guards[0], matches(guards[0])
+    if len(guards) != 2 or _scope_end(method, guards[0].start()) != _scope_end(method, guards[1].start()):
+        return None
+    for guard in guards:
+        end = body_at(method, guard.end() - 1)
+        if end is None or re.match(r'\s*else\b', method[end + 1:]):
+            return None
+    taken = [guard for guard in guards if matches(guard)]
+    return (taken[0], True) if len(taken) == 1 else None
 
 
 def native_branch(sql, name, text, registration_offset):
@@ -128,30 +165,36 @@ def native_branch(sql, name, text, registration_offset):
     if len(owners) != 1:
         return None
     opening, closing = owners[0]
+    index, value, arity = selected
     methods = []
     for match in CPP_METHOD.finditer(code, opening, closing):
-        header = match.group().partition('(')[2].partition(')')[0]
-        slots = re.findall(rf'\bconst\s+ColumnNumbers\s*&\s*({IDENT})\b', header)
+        signature, _, header = match.group().partition('(')
+        parameters = header.rpartition(')')[0]
+        formals = parameters.split(',')
+        slots = re.findall(rf'\bconst\s+ColumnNumbers\s*&\s*({IDENT})\s*(?=,|$)', parameters)
+        direct = 'static' in signature.split() and len(formals) == arity
+        if len(slots) != 1 and not direct:
+            continue
         prefix = code[opening:match.start()]
         end = body_at(code, match.end() - 1)
-        if len(slots) == 1 and prefix.count('{') == prefix.count('}') and end is not None and end < closing:
-            methods.append((match.end(), end, slots[0]))
+        if prefix.count('{') == prefix.count('}') and end is not None and end < closing:
+            formal = (SIGNED_FORMAL.fullmatch(formals[index])
+                      if direct and all(SIMPLE_FORMAL.fullmatch(item) for item in formals) else None)
+            methods.append((match.end(), end, slots, formal))
     if len(methods) != 1:
         return None
-    start, end, parameter = methods[0]
-    index, value = selected
+    start, end, slots, formal = methods[0]
     method = code[start:end]
-    binding = _read_argument(method, parameter, index)
+    binding = _read_argument(method, slots[0], index) if len(slots) == 1 else _read_formal(method, formal)
     if binding is None:
         return None
     variable, assigned_at, scope_end = binding
     guards = [m for m in COMPARISON.finditer(method, assigned_at, scope_end)
               if {m['left'], m['right']} == {variable, '0'}]
-    if len(guards) != 1:
+    branch = _test_guard(method, guards, variable, value)
+    if branch is None:
         return None
-    guard = guards[0]
-    left, right = (value, 0) if guard['left'] == variable else (0, value)
-    take_if = OPERATORS[guard['op']](left, right)
+    guard, take_if = branch
     branch_start, branch_opening = guard.start(), guard.end() - 1
     if not take_if:
         close = body_at(method, branch_opening)

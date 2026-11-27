@@ -32,7 +32,7 @@ class NativeBranchNavigationTest(unittest.TestCase):
         return native_branch(sql, 'cut_window', source, source.index('static constexpr'))
 
     def test_signed_argument_is_invariant_and_positional(self):
-        self.assertEqual((1, -2), signed_argument(SQL, 'cut_window'))
+        self.assertEqual((1, -2, 2), signed_argument(SQL, 'cut_window'))
         for sql in (SQL.replace('input, -2', 'input, +2'),
                     "SELECT cut_window(input, 'x' -2);",
                     "SELECT cut_window(input, CAST(-2 AS INT));",
@@ -64,6 +64,25 @@ class NativeBranchNavigationTest(unittest.TestCase):
                        SOURCE.replace('if (0 < step)', '#if 0\n            if (0 < step)') + '\n#endif'):
             with self.subTest(source=source):
                 self.assertIsNone(self.find(source))
+
+    def test_direct_signed_parameter_selects_the_independent_matching_guard(self):
+        source = '''class Window {
+    static constexpr auto name = "cut_window";
+    static Text invoke(const Text& buffer, int stride) {
+        if (stride > 0) { return buffer.head(); }
+        if (stride < 0) { return buffer.tail(); }
+        return buffer;
+    }
+};'''
+        chosen = self.find(source)
+        self.assertEqual(('stride', 'stride < 0', 5),
+                         tuple(chosen[key] for key in ('variable', 'guard', 'line')))
+        self.assertIsNone(self.find(source, SQL.replace('-2', '2')))
+        self.assertIsNone(self.find(source.replace('int stride', 'unsigned stride')))
+        self.assertIsNone(self.find(source.replace('if (stride > 0)', 'stride++;\n        if (stride > 0)')))
+        self.assertIsNone(self.find(source.replace('    static Text invoke(',
+                          '    static Text overload(const Text& b, unsigned n) { return b; }\n'
+                          '    static Text invoke(')))
 
     def test_first_pass_keeps_pair_and_normal_fallback_without_more_reads(self):
         from tests.test_business_navigation import BusinessNavigationTest
