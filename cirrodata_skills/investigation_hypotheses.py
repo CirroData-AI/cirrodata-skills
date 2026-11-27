@@ -23,7 +23,7 @@ def _relation_side(candidate, edge):
     return None
 
 
-def _question(hypothesis, candidate, members, links):
+def _question(hypothesis, candidate, members, links, *, preferred_source=False):
     proposal = {'hypothesis_id': hypothesis['id'],
                 'hypothesis_evidence_sha256': hypothesis['evidence_sha256'],
                 'path': candidate['path'], 'blob_id': candidate['blob_id'],
@@ -78,6 +78,8 @@ def _question(hypothesis, candidate, members, links):
             "check delegation, overrides, guards and counterevidence before assigning responsibility; "
             "this bounded fragment alone does not establish both sides.")[:2000]
         proposal['expected_observations'] = duty_checks(related['kind'])
+    if preferred_source:
+        proposal['selection_basis'] = 'source_checked_sql_callable'
     proposal['id'] = hashlib.sha256(json.dumps(proposal, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     return proposal
 
@@ -160,7 +162,8 @@ def schedule_hypotheses(files: list[dict], *, limit: int = 8,
         if (candidates or preferred_request) and len(hypotheses) <= limit:
             candidate = preferred_request or next((c for c in candidates
                 if any(_relation_side(c, edge) for edge in links)), candidates[0])
-            primary = _question(hypothesis, candidate, members, links)
+            primary = _question(hypothesis, candidate, members, links,
+                                preferred_source=preferred_request is not None)
             proposals.append(primary)
             if written:
                 secondary.extend(_question(hypothesis, other, members, []) for other in written

@@ -5,6 +5,7 @@ from .source_clues import TOKENS
 
 
 EXEC_FUNCTION = r'@([A-Za-z_][A-Za-z0-9_]*\.)*ExecFunction'
+JAVA_TOKENS = re.compile(r'(?P<text_block>"""(?:\\[\s\S]|(?!""")[^\\])*(?:"""|\Z))|' + TOKENS.pattern)
 EXECUTABLE_METHOD = re.compile(
     rf'(?m)^[ \t]*(?P<annotation>{EXEC_FUNCTION})[ \t]*\(\s*name\s*=\s*'
     r'"(?P<name>[A-Za-z][A-Za-z0-9_]{0,79})"\s*\)'
@@ -37,7 +38,7 @@ def declaration_lookup_pattern(name, *, executable_annotations=False):
 def executable_method_declarations(text, names):
     """Bind a written SQL name to the immediately following Java method declaration."""
     names = {name.lower() for name in names}
-    code = TOKENS.sub(lambda match: re.sub(r'[^\n]', ' ', match.group()), text)
+    code = JAVA_TOKENS.sub(lambda match: re.sub(r'[^\n]', ' ', match.group()), text)
     methods = []
     for annotation in EXECUTABLE_METHOD.finditer(text):
         name = annotation['name'].lower()

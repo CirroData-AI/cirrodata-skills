@@ -67,7 +67,18 @@ const char* standalone = "custom_value";
         self.assertEqual([{'name': 'other_value', 'symbol': 'actualAlias', 'line': 14}],
                          executable_method_declarations(text, ['other_value']))
 
+    def test_annotation_and_method_signature_in_a_java_text_block_are_not_code(self):
+        text = '''class Documentation {
+  static String example = """
+  "
+  @ExecFunction(name = "other_value")
+  public static long fakeMethod(long x) { return x; }
+  """;
+}'''
+        self.assertEqual([], executable_method_declarations(text, ['other_value']))
+
     def test_annotated_fold_method_and_native_counterpart_survive_setup(self):
+        from cirrodata_skills.investigation_summary import summarize
         from tests.test_business_navigation import BusinessNavigationTest
         with tempfile.TemporaryDirectory() as directory:
             fe = 'java/Folds.java'
@@ -103,6 +114,13 @@ int measure_point(int x) { return x; }
             self.assertEqual([fe, be], [row['path'] for row in proposals[:2]])
             request = proposals[0]['fragment_request']['fragments'][0]
             self.assertEqual(['evaluatePoint'], request['terms'])
+            resume = dict.fromkeys(('completed_rounds', 'charged_read_bytes', 'charged_cache_read_bytes',
+                                   'unreported_read_bytes', 'remaining_read_bytes'), 0)
+            summary = summarize({'fragment_resume': resume | {'status': 'ready'}, 'pending': None},
+                {'source_binding': {}, 'problem_features': report['problem_features'], 'next_requests': proposals},
+                {}, workspace=directory, run_id='business', source_path='first-pass.json', source_sha256='a'*64)
+            self.assertEqual([fe, be], [row['fragment_request']['fragments'][0]['path']
+                                       for row in summary['next_requests'][:2]])
             self.assertEqual(1, next(op['retrieval_priority'] for op in report['problem_features']['operations']
                                      if op['id'] == 'distribution_definition'))
             self.assertLessEqual(report['budget']['total_search_probes'], 12)
