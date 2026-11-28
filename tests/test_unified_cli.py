@@ -43,7 +43,8 @@ class DoctorTest(unittest.TestCase):
         return repo
 
     def test_distinguishes_product_input_and_environment_blockers(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(doctor, "inspect_agent_cli", return_value=({"status": "ready", "expected_version": "0.5.0"}, "")):
             base = Path(tmp)
             root, profiles = self.make_product(base)
             common = dict(

@@ -18,7 +18,9 @@
 | 我想核对什么 | 对应记录 |
 | --- | --- |
 | 已发布版本、各版说明和下载地址 | [发布目录](releases/README.md) |
-| v0.19.0 稳定版的安装、回退与实际 Doris 回归 | [发布说明](v0.19.0-release-notes.md) · [正式验收](v0.19.0-release-acceptance.md) |
+| v0.19.2 候选的验证与调查交接 | [候选说明](v0.19.2-release-notes.md) |
+| v0.19.1 已发布修订的下载和使用范围 | [正式版说明](v0.19.1-release-notes.md) |
+| v0.19.0 的安装、回退与实际 Doris 回归 | [发布说明](v0.19.0-release-notes.md) · [正式验收](v0.19.0-release-acceptance.md) |
 | v0.18.0 的安装、回退、实际评分与已知缺件 | [发布说明](v0.18.0-release-notes.md) · [正式验收](v0.18.0-release-acceptance.md) |
 | v0.18.1 稳定版的安装、工单交接、回退和签回 | [发布说明](v0.18.1-release-notes.md) · [正式验收](v0.18.1-release-acceptance.md) |
 | 查某次开发决策、回放、失败记录或审查 | [按版本查工程记录](archive/README.md) |

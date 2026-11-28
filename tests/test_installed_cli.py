@@ -1,6 +1,7 @@
 import argparse
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -157,6 +158,129 @@ class InstalledCliTest(unittest.TestCase):
                 metadata["metadata"]["hermes"]["requires_toolsets"],
             )
 
+            self.assertIn(f"cirrodata-skills {cirrodata_skills.__version__}", text.split("---", 2)[2])
+
+    def test_linked_hermes_entries_check_their_source_version_first(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+            target = Path(tmp) / "hermes skills"
+            args = cli.build_parser().parse_args([
+                "install-skills", "--runtime", "hermes", "--target", str(target), "--mode", "symlink",
+            ])
+            self.assertEqual(0, cli.command_install_skills(args))
+            for name in cli.published_skill_names(cli.control_plane_root()):
+                link = target / name
+                self.assertTrue(link.is_symlink())
+                self.assertEqual(cli.__version__, (link.resolve() / "../../VERSION").read_text().strip())
+                body = (link / "SKILL.md").read_text().split("---", 2)[2]
+                preflight = body.split("cirrodata-skills --version", 1)[0]
+                self.assertIn("skill_dir", preflight)
+                self.assertIn("physical directory", preflight)
+                self.assertIn("../../VERSION", preflight)
+                self.assertNotIn("cirrodata-skills ", preflight)
+                self.assertIn("Stop if either check fails", body)
+                self.assertIn("--agent-runtime", body)
+
+    def test_hermes_home_is_resolved_when_command_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            custom_home = Path(tmp) / "custom profile"
+            args = cli.build_parser().parse_args(["install-skills", "--runtime", "hermes"])
+            with mock.patch.dict(os.environ, {"HERMES_HOME": str(custom_home)}), redirect_stdout(io.StringIO()):
+                self.assertEqual(0, cli.command_install_skills(args))
+                self.assertTrue((custom_home / "skills/doris-repair-cycle/SKILL.md").is_file())
+                args = cli.build_parser().parse_args(["doctor", "--agent-runtime", "hermes"])
+                with mock.patch.object(cli, "build_doctor_report", return_value={"status": "ready"}) as report:
+                    cli.command_doctor(args)
+                    self.assertEqual(custom_home / "skills", report.call_args.kwargs["install_profiles"]["hermes"][0])
+                    args.hermes_skills_root = str(Path(tmp) / "override")
+                    cli.command_doctor(args)
+                    self.assertEqual(Path(tmp) / "override", report.call_args.kwargs["install_profiles"]["hermes"][0])
+
+    def test_hermes_doctor_checks_executable_on_terminal_path(self):
+        from cirrodata_skills import doctor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            target = root / "skills"
+            skill = target / "example"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").touch()
+            (skill / ".cirrodata-install.json").write_text(json.dumps({"runtime": "hermes", "product_version": "2"}))
+            exe = bin_dir / "cirrodata-skills"
+            with mock.patch.dict(os.environ, {"PATH": str(bin_dir), "HERMES_HOME": str(root)}), \
+                    mock.patch.object(doctor, "inspect_repository", return_value=({}, [])), \
+                    mock.patch.object(doctor, "inspect_runtime", return_value=({}, [])):
+                for response, cli_status in [(None, "missing"), ("exit 1", "failed"),
+                                             ("echo cirrodata-skills 1", "version_mismatch"),
+                                             ("echo cirrodata-skills 2", "ready")]:
+                    if response:
+                        exe.write_text("#!/bin/sh\n" + response + "\n")
+                        exe.chmod(0o755)
+                    for runtime in ("auto", "hermes", "all"):
+                        report = doctor.build_report(
+                            root=root, version="2", skill_names=["example"], agent_runtime=runtime,
+                            install_profiles={"hermes": (target, "copy")},
+                            repo=root, base_ref="HEAD", runtime_root=None, regression_jar=None,
+                        )
+                        self.assertEqual(cli_status, report["agent_skills"]["hermes"]["cli"]["status"])
+                        self.assertEqual("ready" if cli_status == "ready" else "product_installation_blocked",
+                                         report["status"])
+
+    def test_active_roots_and_explicit_targets_for_copied_entries(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+            base = Path(tmp)
+            configured = {env: str(base / f"{runtime} profile") for runtime, env in cli.PROFILE_HOME_VARIABLES.items()}
+            with mock.patch.dict(os.environ, configured):
+                for runtime in cli.INSTALL_RUNTIMES:
+                    target = base / f"{runtime} explicit"
+                    args = cli.build_parser().parse_args(["install-skills", "--runtime", runtime, "--mode", "copy",
+                                                          "--target", str(target)])
+                    self.assertEqual(0, cli.command_install_skills(args))
+                    if runtime != "generic":
+                        profile = Path(configured[cli.PROFILE_HOME_VARIABLES[runtime]]) / "skills"
+                        self.assertFalse(profile.exists())
+                        args.target = None
+                        self.assertEqual(0, cli.command_install_skills(args))
+                        self.assertTrue((profile / "doris-repair-cycle/SKILL.md").exists())
+                    for name in cli.published_skill_names(cli.control_plane_root()):
+                        body = (target / name / "SKILL.md").read_text().split("---", 2)[2]
+                        self.assertIn(f"cirrodata-skills {cli.__version__}", body)
+                        self.assertIn(f"--agent-runtime {runtime}", body)
+                        self.assertIn(f"--{runtime}-skills-root", body)
+
+    def test_doctor_runs_one_probe_per_terminal_and_honors_auto_profiles(self):
+        from cirrodata_skills import doctor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profiles = {name: (root / name, "copy") for name in cli.INSTALL_RUNTIMES}
+            for name, (path, _) in profiles.items():
+                if name == "hermes":
+                    continue
+                dest = path / "example"
+                dest.mkdir(parents=True)
+                (dest / "SKILL.md").touch()
+                (dest / ".cirrodata-install.json").write_text(json.dumps({"runtime": name, "product_version": "2"}))
+            def report(runtime):
+                return doctor.build_report(root=root, version="2", skill_names=["example"], agent_runtime=runtime,
+                                           install_profiles=profiles, repo=root, base_ref="HEAD",
+                                           runtime_root=None, regression_jar=None)
+            with mock.patch.object(doctor, "inspect_agent_cli", return_value=({"status": "ready"}, "")) as probe, \
+                    mock.patch.object(doctor, "inspect_repository", return_value=({}, [])), \
+                    mock.patch.object(doctor, "inspect_runtime", return_value=({}, [])), \
+                    mock.patch.dict(os.environ, {"HERMES_HOME": tmp, "CODEX_HOME": "", "CLAUDE_CONFIG_DIR": ""}):
+                self.assertEqual("product_installation_blocked", report("auto")["status"])
+                with mock.patch.dict(os.environ, {"CODEX_HOME": tmp}):
+                    self.assertEqual("ready", report("auto")["status"])
+                self.assertEqual("ready", report("generic")["status"])
+                probe.reset_mock()
+                self.assertEqual("product_installation_blocked", report("all")["status"])
+                probe.assert_called_once_with("2")
+                probe.return_value = ({"status": "version_mismatch"}, "Agent CLI check version_mismatch")
+                for runtime in cli.INSTALL_RUNTIMES:
+                    self.assertEqual("product_installation_blocked", report(runtime)["status"])
+
     def test_codex_profile_keeps_symlink_installation(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -217,8 +341,9 @@ class InstalledCliTest(unittest.TestCase):
     def test_claude_code_profile_copies_to_native_skill_directory(self):
         args = cli.build_parser().parse_args(["install-skills", "--runtime", "claude-code"])
         self.assertEqual("claude-code", args.runtime)
-        self.assertEqual("copy", cli.INSTALL_PROFILES["claude-code"][1])
-        self.assertEqual(Path.home() / ".claude" / "skills", cli.INSTALL_PROFILES["claude-code"][0])
+        self.assertEqual("copy", cli.install_profiles()["claude-code"][1])
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": ""}):
+            self.assertEqual(Path.home() / ".claude" / "skills", cli.install_profiles()["claude-code"][0])
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
