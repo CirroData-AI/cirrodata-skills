@@ -13,6 +13,9 @@ from pathlib import Path
 from typing import Any
 
 
+PROFILE_HOME_VARIABLES = {"codex": "CODEX_HOME", "hermes": "HERMES_HOME", "claude-code": "CLAUDE_CONFIG_DIR"}
+
+
 def command(*args: str) -> tuple[int, str]:
     try:
         result = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
@@ -53,6 +56,38 @@ def skill_state(root: Path, target: Path, names: list[str], runtime: str, versio
         "missing": missing,
         "stale": stale,
     }
+
+
+def inspect_agent_cli(version: str) -> tuple[dict[str, Any], str]:
+    executable = shutil.which("cirrodata-skills")
+    check = {"executable": executable, "expected_version": version, "output": ""}
+    if not executable:
+        status = "missing"
+    else:
+        try:
+            process = subprocess.run(
+                [executable, "--version"], capture_output=True, text=True,
+                errors="replace", timeout=5, check=False,
+            )
+            check["output"] = process.stdout.strip()
+            if process.returncode:
+                status = "failed"
+            elif check["output"] != f"cirrodata-skills {version}":
+                status = "version_mismatch"
+            else:
+                status = "ready"
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            check["output"] = str(exc)
+            status = "failed"
+    check["status"] = status
+    if status == "ready":
+        return check, ""
+    return check, (
+        f"Agent CLI check {status}: expected cirrodata-skills {version}, "
+        f"resolved {executable!r}, output {check['output']!r}. "
+        "Put the matching executable directory first on the current Agent terminal PATH "
+        "and run cirrodata-skills --version there."
+    )
 
 
 def inspect_repository(repo: Path, base_ref: str) -> tuple[dict[str, Any], list[str]]:
@@ -175,12 +210,25 @@ def build_report(
         name: skill_state(root, target.expanduser().resolve(), skill_names, name, version)
         for name, (target, _mode) in install_profiles.items()
     }
-    required_runtimes = list(skills) if agent_runtime == "all" else ([agent_runtime] if agent_runtime != "auto" else [])
-    if required_runtimes:
-        incomplete = [name for name in required_runtimes if skills[name]["status"] != "installed"]
-        if incomplete:
-            product_blockers.append("Agent Skills are incomplete for: " + ", ".join(incomplete))
-    elif not any(item["status"] == "installed" for item in skills.values()):
+    if agent_runtime == "auto":
+        selected = [name for name, variable in PROFILE_HOME_VARIABLES.items()
+                    if name in skills and os.environ.get(variable, "").strip()]
+        if not selected:
+            selected = list(skills)
+    else:
+        selected = list(skills) if agent_runtime == "all" else [agent_runtime]
+
+    cli, cli_blocker = inspect_agent_cli(version)
+    if cli_blocker:
+        product_blockers.append(cli_blocker)
+    for name in selected:
+        skills[name]["cli"] = cli
+        if cli_blocker and skills[name]["status"] == "installed":
+            skills[name]["status"] = "cli_blocked"
+    incomplete = [name for name in selected if skills[name]["status"] == "incomplete"]
+    if incomplete and (agent_runtime != "auto" or len(incomplete) == len(selected)):
+        product_blockers.append("Agent Skills are incomplete for: " + ", ".join(incomplete))
+    if not selected:
         product_blockers.append("CirroData Skills are not installed for any configured Agent runtime")
 
     repository: dict[str, Any] = {"status": "not_requested"}
@@ -206,6 +254,7 @@ def build_report(
         "control_plane": {"root": str(root), "version": version},
         "dependencies": dependencies,
         "agent_skills": skills,
+        "terminal_cli": cli,
         "repository": repository,
         "runtime": runtime,
         "blockers": {

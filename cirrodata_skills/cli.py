@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import site
-import stat
 import shlex
 import subprocess
 import sys
@@ -16,7 +14,7 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from .doctor import build_report as build_doctor_report
+from .doctor import PROFILE_HOME_VARIABLES, build_report as build_doctor_report
 from .issue_intake import (
     EVIDENCE_KINDS, PROBLEM_TYPES, VALIDATION_PURPOSES, IntakeError, check_draft,
     configure_project, draft_root, list_tasks, require_run_id, read_draft,
@@ -26,17 +24,26 @@ from .repair_cycle_bootstrap import BootstrapError, create_contract, read_contra
 from .run_status import StatusError, build_status
 from .qualification import QualificationError, inspect_branch, assess_run, prepare_scenario, export_evidence, verify_archive
 from .replay_workflow import replay_status, advance_arguments, record_advance, explain_run, diagnose_run, qualification_summary, configure_runtime
-from . import evaluation_registry
+from . import evaluation_registry, first_pass_handoff
 from .localization_investigation import investigate_run
 
 
 ROOT_MARKERS = ("Makefile", "scripts/candidate_cycle.py", "skills/skill-product.yaml")
-INSTALL_PROFILES = {
-    "codex": (Path.home() / ".codex" / "skills", "symlink"),
-    "hermes": (Path.home() / ".hermes" / "skills", "copy"),
-    "claude-code": (Path.home() / ".claude" / "skills", "copy"),
-}
-INSTALL_RUNTIMES = (*INSTALL_PROFILES, "generic")
+INSTALL_RUNTIMES = ("codex", "hermes", "claude-code", "generic")
+
+
+def install_profiles() -> dict[str, tuple[Path, str]]:
+    home = Path.home()
+    defaults = {"codex": home / ".codex", "hermes": home / ".hermes", "claude-code": home / ".claude"}
+    if sys.platform == "win32":
+        appdata = os.environ.get("LOCALAPPDATA", "").strip()
+        defaults["hermes"] = (Path(appdata) if appdata else home / "AppData" / "Local") / "hermes"
+    profiles = {}
+    for runtime, default in defaults.items():
+        configured = os.environ.get(PROFILE_HOME_VARIABLES[runtime], "").strip()
+        root = Path(configured).expanduser() if configured else default
+        profiles[runtime] = (root / "skills", "symlink" if runtime == "codex" else "copy")
+    return profiles
 
 
 class CliError(RuntimeError):
@@ -174,7 +181,7 @@ def command_install_skills(args: argparse.Namespace) -> int:
             raise CliError("--target is required when --runtime generic is selected")
         default_target, default_mode = Path(args.target), "copy"
     else:
-        default_target, default_mode = INSTALL_PROFILES[args.runtime]
+        default_target, default_mode = install_profiles()[args.runtime]
     target = Path(args.target or default_target).expanduser().resolve()
     mode = default_mode if args.mode == "auto" else args.mode
     from .skill_install import install
@@ -183,8 +190,7 @@ def command_install_skills(args: argparse.Namespace) -> int:
     sources = {name: (root / "skills" / name).resolve() for name in installed}
 
     def prepare_copy(destination):
-        if args.runtime == "hermes":
-            add_hermes_requirements(destination / "SKILL.md")
+        prepare_agent_entry(destination / "SKILL.md", args.runtime)
         (destination / ".cirrodata-install.json").write_text(
             json.dumps({"product_version": __version__, "runtime": args.runtime, "mode": mode}, indent=2) + "\n",
             encoding="utf-8",
@@ -207,21 +213,32 @@ def command_install_skills(args: argparse.Namespace) -> int:
     return 0
 
 
-def add_hermes_requirements(skill_md: Path) -> None:
+def prepare_agent_entry(skill_md: Path, runtime: str) -> None:
     import yaml
 
     text = skill_md.read_text(encoding="utf-8")
     if not text.startswith("---\n") or "\n---\n" not in text[4:]:
         raise CliError(f"Skill has invalid frontmatter: {skill_md}")
     frontmatter_text, body = text[4:].split("\n---\n", 1)
-    frontmatter = yaml.safe_load(frontmatter_text)
-    if not isinstance(frontmatter, dict):
-        raise CliError(f"Skill frontmatter must be an object: {skill_md}")
-    metadata = frontmatter.setdefault("metadata", {})
-    hermes = metadata.setdefault("hermes", {})
-    hermes["requires_toolsets"] = ["terminal", "file", "skills"]
-    rendered = yaml.safe_dump(frontmatter, sort_keys=False, allow_unicode=True).rstrip()
-    skill_md.write_text(f"---\n{rendered}\n---\n{body}", encoding="utf-8")
+    if runtime == "hermes":
+        frontmatter = yaml.safe_load(frontmatter_text)
+        if not isinstance(frontmatter, dict):
+            raise CliError(f"Skill frontmatter must be an object: {skill_md}")
+        metadata = frontmatter.setdefault("metadata", {})
+        hermes = metadata.setdefault("hermes", {})
+        hermes["requires_toolsets"] = ["terminal", "file", "skills"]
+        frontmatter_text = yaml.safe_dump(frontmatter, sort_keys=False, allow_unicode=True).rstrip()
+    preflight = (
+        "Before starting a task, run `cirrodata-skills --version` in the current Agent terminal. "
+        f"The output must be exactly `cirrodata-skills {__version__}` for this installation. "
+        "If the command is missing, fails, or reports another version, stop and put the "
+        "matching installation's executable directory first on the current Agent terminal PATH. "
+        "Repeat the check there before continuing. When running doctor, pass "
+        f"`--agent-runtime {runtime}`. For generic installations or an install target outside the active profile, "
+        f"also pass `--{runtime}-skills-root` with the directory where the entries were installed."
+    )
+    body = f"\n{preflight}\n\n{body.lstrip()}"
+    skill_md.write_text(f"---\n{frontmatter_text}\n---\n{body}", encoding="utf-8")
 
 
 def command_bootstrap(args: argparse.Namespace) -> int:
@@ -298,22 +315,22 @@ def command_doctor(args: argparse.Namespace) -> int:
     repo = Path(args.repo).expanduser().resolve() if args.repo else None
     runtime_root = Path(args.runtime_root).expanduser().resolve() if args.runtime_root else None
     regression_jar = Path(args.regression_jar).expanduser().resolve() if args.regression_jar else None
-    install_profiles = dict(INSTALL_PROFILES)
+    profiles = install_profiles()
     if args.codex_skills_root:
-        install_profiles["codex"] = (Path(args.codex_skills_root), "symlink")
+        profiles["codex"] = (Path(args.codex_skills_root), "symlink")
     if args.hermes_skills_root:
-        install_profiles["hermes"] = (Path(args.hermes_skills_root), "copy")
+        profiles["hermes"] = (Path(args.hermes_skills_root), "copy")
     if getattr(args, "claude_code_skills_root", None):
-        install_profiles["claude-code"] = (Path(args.claude_code_skills_root), "copy")
+        profiles["claude-code"] = (Path(args.claude_code_skills_root), "copy")
     if args.generic_skills_root:
-        install_profiles["generic"] = (Path(args.generic_skills_root), "copy")
-    if args.agent_runtime == "generic" and "generic" not in install_profiles:
+        profiles["generic"] = (Path(args.generic_skills_root), "copy")
+    if args.agent_runtime == "generic" and "generic" not in profiles:
         raise CliError("--generic-skills-root is required when --agent-runtime generic is selected")
     report = build_doctor_report(
         root=root,
         version=__version__,
         skill_names=published_skill_names(root),
-        install_profiles=install_profiles,
+        install_profiles=profiles,
         agent_runtime=args.agent_runtime,
         repo=repo,
         base_ref=args.base_ref,
@@ -440,61 +457,20 @@ def command_tasks_list(args: argparse.Namespace) -> int:
     return 0
 
 
-def read_handoff_member(directory_fd: int, name: str, limit: int) -> bytes | None:
-    try:
-        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
-    except FileNotFoundError:
-        return None
-    with os.fdopen(fd, "rb") as stream:
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
-            raise ValueError("expected a bounded regular file")
-        raw = stream.read(limit + 1)
-        if len(raw) != info.st_size:
-            raise ValueError("handoff file changed during read")
-        return raw
-
-
 def show_first_pass(workspace, run_id, contract_path, contract, stage):
     directory = workspace / "inputs" / run_id
     source = directory / "first-pass.json"
     receipt = directory / "first-pass.sha256"
     selection = ["--workspace", str(workspace), "--run-id", run_id]
     try:
-        if Path(contract["input_root"]) != directory or directory.resolve() != directory:
-            raise ValueError("unexpected task input directory")
-        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-        try:
-            inputs_fd = os.open(workspace / "inputs", flags)
-            try:
-                fd = os.open(run_id, flags, dir_fd=inputs_fd)
-            finally:
-                os.close(inputs_fd)
-        except FileNotFoundError:
-            raw = checksum = None
-        else:
-            try:
-                raw = read_handoff_member(fd, source.name, 4194304)
-                checksum = read_handoff_member(fd, receipt.name, 256)
-            finally:
-                os.close(fd)
-        if raw is None and checksum is None:
+        digest = first_pass_handoff.load(workspace, run_id, contract, sha256_file(contract_path))
+        if digest is None:
             if stage == "inputs_bound":
                 print(f"No saved first-pass report at {source}. If another operator ran it, request their report and checksum.")
                 print("For a new read-only investigation, set INDEX_DIR to the bound source tree's index:")
                 print(shlex.join(["cirrodata-skills", "replay", "investigate-v2", *selection])
                       + ' --index-dir "${INDEX_DIR:?set the exact-tree index path}"')
             return True
-        if raw is None or checksum is None:
-            raise ValueError("report or checksum missing")
-        digest = hashlib.sha256(raw).hexdigest()
-        if checksum.rstrip(b"\r\n") != f"{digest}  first-pass.json".encode("ascii"):
-            raise ValueError("first-pass.sha256 does not match this report")
-        data = json.loads(raw)
-        if (not isinstance(data, dict) or data.get("schema_version") != "cirrodata.localization-investigation/v2"
-                or data.get("run_id") != run_id or data.get("baseline_commit") != contract["repository"]["base_sha"]
-                or data.get("input_sha256") != sha256_file(contract_path)):
-            raise ValueError("report belongs to another task, contract or source tree")
     except (OSError, ValueError, RecursionError) as exc:
         print(f"First-pass handoff verification blocked: {exc}")
         print(f"Preserve {source} and {receipt}. Compare both with the handing operator's originals.")
@@ -530,10 +506,12 @@ def command_tasks_resume(args: argparse.Namespace) -> int:
         allow_descendant_head=report.get("authoritative_stage") in {"commit_complete", "delivery"},
     )
     report["binding_check"] = "post_execution_read_only" if post_execution else "strict_clean_baseline"
-    print_summary(report, json_output=args.json)
-    if not args.json:
+    if args.json:
+        print_summary(report, json_output=True)
+    else:
         if not show_first_pass(workspace, args.run_id, path, payload, report.get("authoritative_stage")):
             return 2
+        print_summary(report, json_output=False)
         if report.get("authoritative_stage") == "inputs_bound":
             print("Repair workflow (inspect prerequisites before choosing execution):")
             print(shlex.join(["cirrodata-skills", "replay", "status", "--workspace", str(workspace), "--run-id", args.run_id]))
@@ -661,9 +639,35 @@ def command_replay_diagnose(args: argparse.Namespace) -> int:
 
 def command_replay_investigate(args: argparse.Namespace) -> int:
     require_caller_workspace(args.workspace)
-    print(json.dumps(investigate_run(Path(args.workspace), args.run_id, max_files=args.max_files,
-                                     max_terms=args.max_terms, control_root=control_plane_root(),
-                                     relation_index=Path(args.index_dir) if getattr(args, 'index_dir', None) else None), indent=2, ensure_ascii=False))
+    workspace = Path(args.workspace).expanduser().resolve()
+    index_dir = getattr(args, "index_dir", None)
+    report = investigate_run(workspace, args.run_id, max_files=args.max_files, max_terms=args.max_terms,
+                             control_root=control_plane_root(), relation_index=Path(index_dir) if index_dir else None)
+    text = json.dumps(report, indent=2, ensure_ascii=False)
+    if not index_dir:
+        print(text)
+        return 0
+    raw = (text + "\n").encode("utf-8")
+    try:
+        digest, redirected = first_pass_handoff.save(workspace, args.run_id, report, raw, sys.stdout)
+    except (OSError, ValueError) as exc:
+        raise CliError(f"First-pass handoff blocked: {exc}") from exc
+    if not redirected:
+        if hasattr(sys.stdout, "buffer"):
+            sys.stdout.buffer.write(raw)
+        else:
+            print(text)
+    # Some callers capture both streams in one file or pipe and parse the JSON.
+    try:
+        combined = not sys.stdout.isatty() and os.path.samestat(os.fstat(sys.stdout.fileno()),
+                                                               os.fstat(sys.stderr.fileno()))
+    except (OSError, AttributeError, ValueError):
+        combined = sys.stdout is sys.stderr
+    if not combined:
+        print(f"Saved first-pass report: {workspace / 'inputs' / args.run_id / first_pass_handoff.REPORT}"
+              f" (SHA-256 {digest})", file=sys.stderr)
+        print(shlex.join(["cirrodata-skills", "tasks", "resume", "--workspace", str(workspace),
+                          "--run-id", args.run_id]), file=sys.stderr)
     return 0
 
 

@@ -1,8 +1,8 @@
 # CirroData Skills version inventory
 
-`VERSION` is the sole product-version source. The current stable release is `0.19.0`, released on 2026-11-27.
-The release is bound to `v0.19.0@de58c8f997d63121fa9c5d52d1f58bc6d7bd9d0f`.
-The previous stable `0.18.1` assets remain available for rollback.
+`VERSION` is the sole product-version source. The source candidate is `0.19.2`. The latest stable release at candidate freeze is `0.19.1`, released on 2026-11-27 (UTC).
+The release is bound to `v0.19.1@9969238e2ce9f4280980b6c972a98fe12773bbeb`.
+The previous stable `0.19.0` assets remain available for rollback.
 
 The [release notes by version](docs/releases/README.md) link each published tag to its notes and downloads.
 The opt-in [0.18.0rc1 preview](docs/releases/v0.18.0-rc1.md) was published on 2026-11-25.
@@ -22,6 +22,8 @@ make test PYTHON=.venv/bin/python
 
 | Product | Status | Evidence claim |
 |---|---|---|
+| 0.19.2 | candidate | Active Agent installation and terminal version checks, automatic first-pass persistence and verified investigation handoff. [Candidate scope](docs/v0.19.2-release-notes.md). |
+| 0.19.1 | released stable | Improved BE fragment selection, thirteen bounded replays and signed trial assets. [Release notes](docs/v0.19.1-release-notes.md). |
 | 0.19.0 | released stable | Independently reviewed scope proposals feed the work order's Manifest. Three proposals and two strict Doris regressions passed. The fixed first-pass localization replay was 8/9. Four trials and candidate-bound approvals passed. [Acceptance](docs/v0.19.0-release-acceptance.md). |
 | 0.18.1 | released stable | Batch installation recovery, verified investigation handoff and frozen release checks. Four trials passed and both roles approved the published assets. [Acceptance](docs/v0.18.1-release-acceptance.md). |
 | 0.18.0 | released stable | Bounded read-only source investigation and recovery. Frozen first-pass duties 8/9; 12 independently scorable cases, with one each in storage/recovery and authorization/transaction. The #66024 historical pair is missing and localization quality for that case is unverified. [Release acceptance](docs/v0.18.0-release-acceptance.md). |

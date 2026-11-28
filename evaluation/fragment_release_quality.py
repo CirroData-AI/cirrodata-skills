@@ -1,4 +1,4 @@
-"""Capture and cold replay the version-specific 0.19.1 release quality evidence."""
+"""Capture and cold replay the version-specific fragment release quality evidence."""
 from __future__ import annotations
 
 import argparse
@@ -26,6 +26,7 @@ from scripts.validate_release_bundle import validate_manifest, validate_wheel
 PROFILE = "0.19.1-fragment-replay/v1"
 LOCK = "evaluation/fragment-release-0.19.1.json"
 LOCK_SHA = "93975b75521c0810eeef8c609bf06f6dfc0956169787d3bf71e55db99c4612ae"
+HANDOFF_PROFILE = "0.19.2-agent-handoff/v1"
 TRIAL = "release/team-trial-plan.yaml"
 ARTIFACTS = ("wheel", "manifest", "archive", "checksums")
 COUNTERS = ("inspected_bytes", "inspected_files", "total_search_probes", "selected_files")
@@ -47,14 +48,21 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def release_profile(root):
+    version = (root / "VERSION").read_text().strip()
+    return {"0.19.1": PROFILE, "0.19.2": HANDOFF_PROFILE}[version]
+
+
 def locked_cases(root):
     raw = (root / LOCK).read_bytes()
     require(digest(raw) == LOCK_SHA and git(root, "show", f"HEAD:{LOCK}") == raw,
             "0.19.1 frozen case and budget policy differs")
-    return unique_json(raw)
+    policy = unique_json(raw)
+    policy["profile"] = release_profile(root)
+    return policy
 
 
-def check_wheel_source(root, wheel, prefix, commit):
+def check_wheel_source(root, wheel, prefix, commit, version):
     tracked = {}
     for entry in git(root, "ls-tree", "-rz", "--full-tree", commit).split(b"\0"):
         if entry:
@@ -72,7 +80,7 @@ def check_wheel_source(root, wheel, prefix, commit):
                 seen.add(path)
             else:
                 directory, _, metadata = name.partition("/")
-                require(directory == "cirrodata_skills-0.19.1.dist-info" and metadata in {
+                require(directory == f"cirrodata_skills-{version}.dist-info" and metadata in {
                     "METADATA", "WHEEL", "RECORD", "entry_points.txt", "top_level.txt",
                 }, "unexpected wheel entry: " + name)
                 continue
@@ -89,14 +97,15 @@ def candidate(root, paths, run, jobs):
     binding = candidate_binding(root, root / TRIAL)
     commit = binding["candidate_commit"]
     manifest = load(paths["manifest"])
+    version = (root / "VERSION").read_text().strip()
     errors, info = validate_wheel(paths["wheel"])
-    errors.extend(validate_manifest(paths["manifest"], paths["wheel"], "0.19.1"))
+    errors.extend(validate_manifest(paths["manifest"], paths["wheel"], version))
     require(not errors, "; ".join(errors))
-    require(info["product_version"] == "0.19.1" and manifest["source_commit"] == commit
+    require(info["product_version"] == version and manifest["source_commit"] == commit
             and manifest["source_dirty"] is False and manifest["approval_candidate"] == binding,
-            "quality replay requires the exact clean 0.19.1 candidate")
+            f"quality replay requires the exact clean {version} candidate")
     ci_run(run, jobs, commit)
-    check_wheel_source(root, paths["wheel"], info["bundle_prefix"], commit)
+    check_wheel_source(root, paths["wheel"], info["bundle_prefix"], commit, version)
     return {
         "candidate_binding": binding,
         "candidate_tree": git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
@@ -137,6 +146,13 @@ def observe(case_id, case, policy, source, call):
             "bootstrap binding differs from the frozen input")
 
     first, first_path = call("investigate-v2", ["--index-dir", str(index)])
+    if policy["profile"] == HANDOFF_PROFILE:
+        saved = first_path.with_name("first-pass.json")
+        receipt = first_path.with_name("first-pass.sha256")
+        require(not saved.is_symlink() and not receipt.is_symlink() and saved.read_bytes() == first_path.read_bytes()
+                and receipt.read_bytes() == f"{sha256(saved)}  first-pass.json\n".encode(),
+                "automatic handoff does not match the original output")
+        first_path = saved
     read_only(first)
     require(first["baseline_commit"] == case["commit"] and first["input_sha256"] == contract_sha
             and all(row["editable"] is False for row in first["files"]), "first pass lost source or authority binding")
@@ -204,6 +220,17 @@ def observe(case_id, case, policy, source, call):
         reads.append({"role": expected["role"], "request": target, "blob": fragment["blob_id"],
                       "slice_sha256": digest(body), "returned_bytes": len(body), "displayed_chars": len(visible),
                       "physical_bytes": cost})
+    if policy["profile"] == HANDOFF_PROFILE and case_id == "68716":
+        resumed = call("resume", [])
+        require(f"Verified first-pass SHA-256: {first_sha}" in resumed
+                and "--source-sha256 " + first_sha in resumed, "resume lost the first-pass binding")
+        restored = call("restored-status", ["--source-report", str(first_path), "--source-sha256", first_sha, "--summary-only"])
+        require(restored["source_report_sha256"] == first_sha and restored["read_only"] is True
+                and restored["cost"]["completed_rounds"] == len(reads),
+                "reopened investigation differs from the sealed handoff")
+        chain = call("fragment-status", [])
+        require(chain["parent_sha256"] == parent and chain["completed_rounds"] == len(reads),
+                "reopened fragment chain does not end at the last read")
     require(len(reads) == policy["max_reads"], "two actual default reads required")
     return {"activity": activity, "reads": reads, "physical_bytes": cumulative, "helper_fallback": case["fallback"]}
 
@@ -234,6 +261,10 @@ class Calls:
                 question = self.inputs / self.case["input_name"]
                 question.write_bytes(material)
                 args = [label, *tail, "--evidence", str(question)]
+            elif label == "resume":
+                args = ["tasks", "resume"]
+            elif label == "restored-status":
+                args = ["replay", "investigation-status", *tail]
             elif label.startswith("inspect-"):
                 request = self.inputs / (label + "-request.json")
                 write(request, material)
@@ -271,6 +302,8 @@ class Calls:
             # This command prints a validation receipt followed by a human-readable path.
             require(b"\nRepair-cycle input ready: " in path.read_bytes(), "bootstrap did not publish its input")
             return load(contract), recorded["contract_sha256"]
+        if label == "resume":
+            return path.read_text()
         value = load(path)
         return (value, path) if label == "investigate-v2" else value
 
@@ -309,6 +342,9 @@ def replay(policy, sources, output, wheel, expected_sha):
         (output / "install.stdout").write_bytes(proc.stdout)
         (output / "install.stderr").write_bytes(proc.stderr)
         require(proc.returncode == 0, "exact wheel offline installation failed")
+        if policy["profile"] == HANDOFF_PROFILE:
+            from evaluation.agent_installation_quality import check
+            check(installed, output)
         return collect(policy, sources, output, installed=installed)
 
 
@@ -325,31 +361,38 @@ def capture(root, paths, sources_path, run_path, jobs_path, output):
     output.mkdir(parents=True)
     sources = source_locators(load(sources_path), sources_path.parent)
     observed, streams = replay(policy, sources, output, paths["wheel"], subject["artifacts"]["wheel"])
-    proof = {"profile": PROFILE, "policy_sha256": LOCK_SHA, "subject": subject, "sources": sources,
+    proof = {"profile": policy["profile"], "policy_sha256": LOCK_SHA, "subject": subject, "sources": sources,
              "ci_run": run, "ci_jobs": jobs, "observations": observed, "streams": streams}
+    if policy["profile"] == HANDOFF_PROFILE:
+        proof["agent_installation_sha256"] = sha256(output / "agent-installation.json")
     write(output / "proof.json", proof)
     return output / "proof.json"
 
 
 def verify(root, plan_path, paths):
-    def verify_bound():
+    def verify_bound(profile):
         plan = yaml.safe_load(plan_path.read_bytes())
-        require(plan.get("product_version") == "0.19.1" and plan.get("fragment_quality_policy") == PROFILE,
-                "0.19.1 requires its frozen fragment quality policy")
+        require(plan.get("product_version") == (root / "VERSION").read_text().strip() and plan.get("fragment_quality_policy") == profile,
+                "release requires its frozen fragment quality policy")
         ref = plan.get("fragment_quality")
         require(isinstance(ref, dict) and set(ref) == {"path", "sha256"},
-                "0.19.1 requires a hash-bound fragment_quality proof")
+                "release requires a hash-bound fragment_quality proof")
         require(paths is not None, "fragment quality needs the four actual release assets")
         proof_path = plan_path.parent / ref["path"]
         raw = proof_path.read_bytes()
         require(digest(raw) == ref["sha256"], "fragment quality proof hash differs")
         proof = unique_json(raw)
-        require(proof["profile"] == PROFILE and proof["policy_sha256"] == LOCK_SHA,
+        require(proof["profile"] == profile and proof["policy_sha256"] == LOCK_SHA,
                 "fragment quality proof selected a different policy")
         subject = candidate(root, paths, proof["ci_run"], proof["ci_jobs"])
         require(plan.get("candidate_binding") == subject["candidate_binding"]
                 and proof["subject"] == subject, "old or different candidate/asset quality receipt")
         policy = locked_cases(root)
+        if profile == HANDOFF_PROFILE:
+            from evaluation.agent_installation_quality import validate as validate_agent_matrix
+            validate_agent_matrix(load(proof_path.parent / "agent-installation.json"))
+            require(proof["agent_installation_sha256"] == sha256(proof_path.parent / "agent-installation.json"),
+                    "archived Agent installation matrix differs")
         sources = source_locators(proof["sources"], proof_path.parent)
         kept, streams = collect(policy, sources, proof_path.parent, archived=proof["streams"])
         require(kept == proof["observations"] and streams == proof["streams"], "retained raw receipts differ")
@@ -363,11 +406,13 @@ def verify(root, plan_path, paths):
                                          "unrelated": sum(r["unrelated"] for r in nine),
                                          "files": sum(r["files"] for r in nine)}}
 
+    profile = None
     try:
-        return {"status": "passed", "profile": PROFILE, "errors": [], **verify_bound()}
+        profile = release_profile(root)
+        return {**verify_bound(profile), "status": "passed", "profile": profile, "errors": []}
     except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, zipfile.BadZipFile,
             yaml.YAMLError, subprocess.SubprocessError) as exc:
-        return {"status": "blocked", "profile": PROFILE, "errors": [str(exc)]}
+        return {"status": "blocked", "profile": profile, "errors": [str(exc)]}
 
 
 def main():

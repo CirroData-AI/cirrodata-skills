@@ -4,10 +4,23 @@ import zipfile
 import json
 from pathlib import Path
 
-from scripts import build_release_manifest, validate_release_bundle
+from scripts import build_release_manifest, release_archive, validate_release_bundle
 
 
 class ReleaseBundleTest(unittest.TestCase):
+    def test_current_version_has_the_required_evidence_documents(self):
+        root = Path(__file__).resolve().parents[1]
+        version = (root / "VERSION").read_text().strip()
+        required = validate_release_bundle.required_bundle_paths(version)
+        for name in release_archive.document_paths(root):
+            with self.subTest(path=name):
+                self.assertTrue((root / name).is_file())
+                if name.startswith(f"release/evidence/{version}/"):
+                    self.assertIn(name, required)
+        folder = root / "release/evidence" / version
+        self.assertIn(f"{release_archive.sha256(folder / 'README.md')}  README.md",
+                      (folder / "SHA256SUMS").read_text().splitlines())
+
     def write_wheel(
         self,
         wheel: Path,

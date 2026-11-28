@@ -29,7 +29,13 @@ class ScopeReleaseQualityTest(unittest.TestCase):
             self.assertEqual("0.19.1-fragment-replay/v1", result["profile"])
             self.assertIn("fragment_quality proof", result["errors"][0])
             version.write_text("0.19.2\n")
-            self.assertEqual({"status": "blocked", "errors": ["no release quality policy for 0.19.2"]},
+            old = validate_quality(root, plan)
+            self.assertEqual("blocked", old["status"])
+            self.assertIn("frozen fragment quality policy", old["errors"][0])
+            plan.write_text(json.dumps({"product_version": "0.19.2", "fragment_quality_policy": "0.19.2-agent-handoff/v1"}))
+            self.assertIn("hash-bound fragment_quality", validate_quality(root, plan)["errors"][0])
+            version.write_text("0.19.3\n")
+            self.assertEqual({"status": "blocked", "errors": ["no release quality policy for 0.19.3"]},
                              validate_quality(root, plan))
 
     def test_binding_accepts_identical_deterministic_stdout_rejects_relabel(self):

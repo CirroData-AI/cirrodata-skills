@@ -5,7 +5,9 @@
 
 CirroData Skills 帮助 CirroData / Apache Doris 内核开发者处理工单。给 Agent 一份核实过的问题描述和对应版本的源码，它可以查找相关实现和测试、生成候选补丁，并记录每一步使用的证据。
 
-当前稳定版本为 **0.19.0**，2026-11-27 发布。只读调查发现新的修改职责后，可在原工单提交范围提案，经独立审查后进入修复流程。团队下载、安装或回退请使用[稳定版发布说明](docs/v0.19.0-release-notes.md)。
+本源码版本为 **0.19.2 候选**，加入多 Agent 安装核验和只读调查自动交接。[候选变更与验收](docs/v0.19.2-release-notes.md)
+
+截至候选冻结，已发布的稳定版本为 **0.19.1**，改进了只读调查中 BE 源码片段的选择。团队可在[稳定版发行页](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.19.1)下载制品和校验值。
 
 第一次使用可从[快速开始](#快速开始)进入。接手已有工单见[恢复任务](#恢复任务)，评估分支适用性见[已验证范围](#已验证范围)。历史版本见[版本目录](docs/releases/README.md)。
 
@@ -20,10 +22,10 @@ python3 -m venv .venv-cirrodata
 . .venv-cirrodata/bin/activate
 ```
 
-从正式 Release 下载 wheel 并核对校验值。[v0.19.0 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.19.0) · [安装与回退](docs/v0.19.0-release-notes.md)
+从正式 Release 下载 wheel 并核对校验值。[v0.19.1 Release](https://github.com/CirroData-AI/cirrodata-skills/releases/tag/v0.19.1)
 
 ```bash
-python3 -m pip install ./cirrodata_skills-0.19.0-py3-none-any.whl
+python3 -m pip install ./cirrodata_skills-0.19.1-py3-none-any.whl
 
 cirrodata-skills --version
 cirrodata-skills validate
@@ -41,6 +43,17 @@ cirrodata-skills validate
 | Hermes | `cirrodata-skills install-skills --runtime hermes` | 复制到 Hermes 的 Skill 目录 |
 | Claude Code | `cirrodata-skills install-skills --runtime claude-code` | 复制到 Claude Code 的 Skill 目录 |
 | 其他支持 `SKILL.md` 的 Agent | `cirrodata-skills install-skills --runtime generic --target /path/to/agent/skills` | 复制到显式指定的目录，由团队在该 Agent 内确认能发现并调用 Skill |
+
+在 **Agent 实际执行命令的终端**运行 `command -v cirrodata-skills` 和 `cirrodata-skills --version`，确认路径和版本与刚安装的环境一致。如果命令缺失或版本有误，将安装环境的 `bin` 目录放到该终端的 PATH 首位，再重新检查。
+
+0.19.2 候选的安装器与 `doctor` 共用活动目录。已下载的正式版 0.19.1 使用自定义配置时，在安装和诊断两步显式传入下表对应的目录。
+
+| Agent | 设置自定义配置后的 Skill 目录 | 安装时覆盖目录 | 诊断时覆盖目录 |
+| --- | --- | --- | --- |
+| Codex | `$CODEX_HOME/skills` | `--target` | `--codex-skills-root` |
+| Claude Code | `$CLAUDE_CONFIG_DIR/skills` | `--target` | `--claude-code-skills-root` |
+| Hermes | `$HERMES_HOME/skills` | `--target` | `--hermes-skills-root` |
+| generic | 调用方指定的目录 | `--target`（必填） | `--generic-skills-root`（选择 generic 时必填） |
 
 ### 3. 绑定一张工单
 
@@ -60,6 +73,8 @@ export JAVA_HOME=/path/to/jdk-17
 export PATH="$JAVA_HOME/bin:$PATH"
 cirrodata-skills doctor --repo "$CIRRODATA_REPO" --base-ref "$BASE_REF"
 ```
+
+检查某个 Agent 时加上对应的 `--agent-runtime`，例如 `--agent-runtime codex`。从 0.19.2 候选构建的包会检查该终端 PATH 上的 CLI。即使通过绝对路径启动 `doctor`，终端找不到 CLI 或版本不匹配时也会退出 2。使用 `--json` 可查看 `terminal_cli` 中的命令路径、期望版本和实际输出。
 
 新工作区先用 `project configure` 保存源码路径和基线。已有配置的工作区从 `issue draft` 开始。以下以聚合查询少返回一组为例。把示例编号、SQL 文件、观察结果和 Doris 版本换成工单事实。其他日志或数据文件可逐一用 `--attachment` 附上。[问题描述模板](docs/issue-description-template.md)
 
@@ -83,7 +98,14 @@ cirrodata-skills tasks resume
 
 > 使用 doris-repair-cycle 接手工单 issue-12345-v1。工作区在〔工作区路径〕，Doris 工作树在〔源码路径〕。先做只读调查，列出相关源码和测试位置，并指出还缺哪些证据。
 
-只需定位问题时，先绑定输入、源码版本和索引，再生成首轮调查报告。继续读源码或交接调查时，保留原报告及其 SHA-256。报告中的片段能支持或排除具体解释，运行时根因仍需实测。[只读调查与恢复](skills/doris-repair-cycle/references/read-only-investigation.md)
+使用 0.19.2 候选构建的安装包时，绑定工单后，将 `INDEX_DIR` 指向对应源码基线的索引，执行首轮调查：
+
+```bash
+cirrodata-skills replay investigate-v2 --workspace "$CIRRODATA_WORKSPACE" \
+  --run-id "$RUN_ID" --index-dir "$INDEX_DIR" > /dev/null
+```
+
+命令会在工单工作区保存首轮报告及 SHA-256，并打印可直接执行的恢复命令。上例只隐藏终端上的完整 JSON；需要另存 JSON 时，可将 `/dev/null` 改为导出路径。换终端后可按下节接续调查。已发布的 0.19.1 wheel 仍需自行保存首轮报告和摘要。[只读调查与恢复](skills/doris-repair-cycle/references/read-only-investigation.md)
 
 ## 恢复任务
 

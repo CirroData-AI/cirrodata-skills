@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.2 candidate
+
+- Resolve active Agent installation roots and verify the terminal CLI version. Persist bound first-pass reports and resume from verified evidence. [Candidate notes](docs/v0.19.2-release-notes.md)
+
+## 0.19.1 - 2026-11-27
+
+- Improve bounded BE fragment selection and cold-replay the frozen regression and fragment matrix. [Release notes](docs/v0.19.1-release-notes.md)
+
 ## 0.19.0 - 2026-11-27
 
 - Let operators propose a work order's edit scope from inspected sources, counterevidence and specific regression assertions. Independently approved proposals feed the native Manifest and existing candidate and Executor checks.

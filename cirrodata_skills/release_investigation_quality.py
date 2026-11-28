@@ -118,7 +118,7 @@ def replay_formal_quality(base, proof, quality):
 
 def validate_quality(root: Path, plan_path: Path, *, fragment_assets=None):
     version = (root/'VERSION').read_text().strip()
-    if version == '0.19.1':
+    if version in {'0.19.1', '0.19.2'}:
         from evaluation.fragment_release_quality import verify
         return verify(root, plan_path, fragment_assets)
     if version == '0.19.0':

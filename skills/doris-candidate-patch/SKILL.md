@@ -5,6 +5,8 @@ description: Create a bounded candidate patch for an already prepared CirroData 
 
 # Doris Candidate Patch
 
+For a symlink installation, resolve this Skill's directory (Hermes `skill_view` returns `skill_dir`) to its physical directory and read `../../VERSION` from there. Run `cirrodata-skills --version` in the current Agent terminal before any workflow command. Stop if either check fails or the output differs from `cirrodata-skills <VERSION>`. For doctor, select the current `--agent-runtime`. Only for generic or an install target outside the active profile, pass its Skills-root option with the directory containing the installed link.
+
 Generate Candidate artifacts only; never apply them to the Doris worktree. Use `doris-repair-cycle` for
 normal orchestration and invoke this Skill only at `ready_for_human_or_agent_patch`.
 

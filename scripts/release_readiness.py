@@ -21,8 +21,14 @@ except ImportError:
     from validate_team_trial import validate as validate_team_trial
 
 
-VERSION = "2026-11-27-v7-fragment-release-binding"
+VERSION = "2026-11-28-v8-agent-handoff-binding"
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def approval_matches_patch(approval, candidate_digest, trial_digest, artifact_digest):
+    return (approval.get("candidate_binding_sha256") == candidate_digest
+            and approval.get("release_artifact_set_sha256") == artifact_digest
+            and approval.get("trial_sha256") == trial_digest)
 
 
 def recommended_tag(product_version: str) -> str:
@@ -53,7 +59,7 @@ def evaluate(
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     product_version = (root / "VERSION").read_text(encoding="utf-8").strip()
-    patch = product_version in {"0.18.1", "0.19.0", "0.19.1"}
+    patch = product_version in {"0.18.1", "0.19.0", "0.19.1", "0.19.2"}
     trial_snapshot = sha256(team_trial_plan) if patch and team_trial_plan.is_file() else None
     if patch and prospective is not None:
         errors.append("patch cannot select prospective acceptance")
@@ -66,7 +72,7 @@ def evaluate(
         errors.extend(trial_errors)
         if not patch:
             errors.extend(validate_binding(root, team_trial_plan))
-        if product_version == "0.19.1":
+        if product_version in {"0.19.1", "0.19.2"}:
             quality_assets = {"wheel": wheel, "manifest": manifest_path, "archive": archive_path,
                               "checksums": checksums} if archive_valid else None
             investigation_quality = validate_quality(root, team_trial_plan, fragment_assets=quality_assets)
@@ -142,14 +148,11 @@ def evaluate(
             if plan.get("trial_wheel_sha256") != sha256(wheel):
                 patch_errors.append("trial wheel digest mismatch")
             valid_subject = not patch_errors and archive_valid and not [e for e in trial_errors if not e.endswith(" is not approved")]
-            if product_version == "0.19.1" and investigation_quality["status"] != "passed":
+            if product_version in {"0.19.1", "0.19.2"} and investigation_quality["status"] != "passed":
                 valid_subject = False
             for approval in plan["approvals"]:
-                if approval.get("status") == "approved" and (
-                    approval.get("candidate_binding_sha256") != binding_digest(binding)
-                    or approval.get("release_artifact_set_sha256") != artifacts
-                    or approval.get("trial_sha256") != trial_digest
-                ):
+                if approval.get("status") == "approved" and not approval_matches_patch(
+                        approval, binding_digest(binding), trial_digest, artifacts):
                     patch_errors.append("patch approval must bind candidate, trial and assets: " + approval["role"])
                 elif approval.get("status") == "approved" and valid_subject:
                     valid_roles += 1

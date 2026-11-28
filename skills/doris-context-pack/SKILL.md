@@ -8,8 +8,9 @@ metadata:
 
 # Doris Context Pack
 
-Operate only on an existing caller-owned workspace and bound run. Never invoke scripts directly or write
-under `CIRRODATA_SKILLS_ROOT`.
+For a symlink installation, resolve this Skill's directory (Hermes `skill_view` returns `skill_dir`) to its physical directory and read `../../VERSION` from there. Run `cirrodata-skills --version` in the current Agent terminal before any workflow command. Stop if either check fails or the output differs from `cirrodata-skills <VERSION>`. For doctor, select the current `--agent-runtime`. Only for generic or an install target outside the active profile, pass its Skills-root option with the directory containing the installed link.
+
+Operate only on an existing caller-owned workspace and bound run. Never invoke scripts directly or write under `CIRRODATA_SKILLS_ROOT`.
 
 Obtain explicit `CIRRODATA_WORKSPACE`, `RUN_ID`, Doris repository, and base ref. Resolve
 `CIRRODATA_SKILLS_ROOT` with `cirrodata-skills root`; verify the expected bundle markers. Then run:

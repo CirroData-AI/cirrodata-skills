@@ -4,10 +4,11 @@ Use this mode when the user asks for source investigation or an existing localiz
 bounded evidence. It does not require a runtime, grant repair permissions, or replace a bound plan with
 an approved Manifest. Retain the exact input, source commit/tree, index and prior evidence.
 
-For a bound run, `replay investigate-v2 --index-dir <exact-index>` prints the first-pass investigation.
-Preserve its output as a new file inside the run's input root and record its SHA-256; do not overwrite an
-old report. Source/test candidates that exceed the first-pass budget remain unread. Generated questions
-can guide later reads; they do not make the first-pass result complete.
+For a bound run, `replay investigate-v2 --index-dir <exact-index>` prints the first-pass JSON and saves
+the same bytes and SHA-256 receipt under `inputs/$RUN_ID/first-pass.json` and `first-pass.sha256`.
+Run the printed `tasks resume` command for a verified handoff and a copyable investigation-status command.
+Redirect stdout to a separate file if an additional export is needed. A different report requires a new run.
+Source/test candidates beyond the first-pass budget remain unread.
 
 Read the concise source-bound view with explicit caller-provided paths and hashes:
 

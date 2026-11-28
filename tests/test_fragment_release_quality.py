@@ -3,11 +3,31 @@ import copy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from evaluation import fragment_release_quality as quality
 
 
 class FragmentReleaseQualityTest(unittest.TestCase):
+    def test_handoff_candidate_rejects_prior_wheel_and_approvals(self):
+        from scripts.release_readiness import approval_matches_patch
+
+        old = {"candidate_binding_sha256": "prior-commit", "trial_sha256": "prior-trial",
+               "release_artifact_set_sha256": "prior-artifacts"}
+        for role in ("release_owner", "pilot_operator"):
+            self.assertFalse(approval_matches_patch({**old, "role": role, "status": "approved"},
+                                                    "current-commit", "current-trial", "current-artifacts"))
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "VERSION").write_text("0.19.2")
+            manifest = root / "manifest"
+            quality.write(manifest, {"source_commit": "abc", "source_dirty": False})
+            with patch.object(quality, "candidate_binding", return_value={"candidate_commit": "abc"}), \
+                    patch.object(quality, "validate_manifest", return_value=[]), \
+                    patch.object(quality, "validate_wheel", return_value=([], {"product_version": "0.19.1"})):
+                with self.assertRaisesRegex(ValueError, "exact clean 0.19.2 candidate"):
+                    quality.candidate(root, {"manifest": manifest, "wheel": root / "wheel"}, {}, [])
+
     def test_locked_policy_matches_git_and_covers_the_fixed_matrix(self):
         root = Path(__file__).resolve().parents[1]
         # Use only the raw policy here so the CI suite can run during development.
@@ -27,6 +47,7 @@ class FragmentReleaseQualityTest(unittest.TestCase):
             (root / quality.LOCK).write_text("{}")
             with self.assertRaisesRegex(ValueError, "case and budget policy differs"):
                 quality.locked_cases(root)
+            (root / "VERSION").write_text("0.19.1")
             plan = root / "plan.yaml"
             quality.write(plan, {"product_version": "0.19.1", "fragment_quality_policy": "0.19.0-reviewed-scope/v1"})
             self.assertIn("frozen fragment quality policy", quality.verify(root, plan, {})["errors"][0])
